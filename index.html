@@ -1,312 +1,295 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl" data-theme="neo">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YMR Chat — Pro Final</title>
+  <title>YMR Chat — Neo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #060a13;
-      --panel: rgba(15, 23, 42, 0.92);
-      --panel-s: #0f172a;
-      --card: rgba(30, 41, 59, 0.74);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --p: #2563eb;
-      --p2: #06b6d4;
-      --soft: rgba(37, 99, 235, 0.16);
-      --border: rgba(148, 163, 184, 0.18);
-      --ok: #10b981;
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #162033;
+      --line: rgba(148, 163, 184, 0.18);
+      --ink: #f8fafc;
+      --sub: #94a3b8;
+      --brand: #10b981;
+      --brand-2: #0ea5e9;
       --danger: #ef4444;
-      --shadow: 0 18px 45px rgba(0, 0, 0, 0.42);
+      --r: 18px;
     }
-    :root[data-theme="light"] {
-      --bg: #eef3f9;
-      --panel: rgba(255, 255, 255, 0.94);
-      --panel-s: #ffffff;
-      --card: rgba(241, 245, 249, 0.95);
-      --text: #0f172a;
-      --muted: #475569;
-      --border: rgba(15, 23, 42, 0.13);
-      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    :root[data-theme="day"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --line: rgba(15, 23, 42, 0.12);
+      --ink: #0f172a;
+      --sub: #475569;
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; height: 100%; font-family: "Cairo", system-ui, sans-serif; color: var(--text);
+      margin: 0; height: 100%; font-family: "Cairo", system-ui, sans-serif;
+      color: var(--ink); background: var(--bg);
+    }
+    .hide { display: none !important; }
+    .sub { color: var(--sub); font-size: 12px; }
+    .flex { display: flex; gap: 8px; align-items: center; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Auth Neo */
+    .gate {
+      min-height: 100dvh; display: grid; place-items: center; padding: 18px;
       background:
-        radial-gradient(850px 460px at 90% -10%, rgba(37, 99, 235, 0.2), transparent 60%),
-        radial-gradient(650px 420px at 10% 110%, rgba(6, 182, 212, 0.14), transparent 60%),
+        radial-gradient(600px 320px at 85% 10%, rgba(16, 185, 129, 0.16), transparent 65%),
+        radial-gradient(500px 300px at 15% 90%, rgba(14, 165, 233, 0.16), transparent 65%),
         var(--bg);
     }
-    .hidden { display: none !important; }
-    .muted { color: var(--muted); }
-    .xs { font-size: 12px; }
-    .row { display: flex; gap: 8px; align-items: center; }
-    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .offline-bar {
-      position: fixed; top: 0; inset-inline: 0; z-index: 110;
-      background: #991b1b; color: #fff; padding: 7px 14px; font-size: 12px; text-align: center;
+    .gate-box {
+      width: 100%; max-width: 420px; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 26px; padding: 24px;
+      display: grid; gap: 14px;
     }
-
-    .auth-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 18px; }
-    .auth-card {
-      width: 100%; max-width: 430px; background: var(--panel); backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 24px; padding: 26px; display: grid; gap: 14px;
-      box-shadow: var(--shadow);
+    .pill-badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);
     }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); padding: 4px; border-radius: 12px; gap: 4px; }
-    .tab { border: 0; background: transparent; color: var(--muted); padding: 9px; border-radius: 9px; font-weight: 700; cursor: pointer; font-family: inherit; }
-    .tab.active { background: linear-gradient(135deg, var(--p), var(--p2)); color: #fff; }
-    label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
-    input, textarea, select {
-      width: 100%; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); padding: 10px 12px; font-family: inherit; font-size: 14px; outline: none;
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface-2); padding: 5px; border-radius: 14px; border: 1px solid var(--line);
     }
+    .mode-btn {
+      border: 0; background: transparent; color: var(--sub); padding: 10px;
+      border-radius: 10px; font-family: inherit; font-weight: 800; cursor: pointer;
+    }
+    .mode-btn.on { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #041016; }
+    label { display: grid; gap: 5px; font-size: 12px; color: var(--sub); }
+    input, textarea {
+      width: 100%; border-radius: 13px; border: 1px solid var(--line);
+      background: var(--surface-2); color: var(--ink); padding: 11px 13px;
+      font-family: inherit; font-size: 14px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--brand); }
     .btn {
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      padding: 9px 13px; border-radius: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+      padding: 10px 14px; border-radius: 13px; font-family: inherit; font-weight: 800; cursor: pointer;
     }
-    .btn-p { border: 0; background: linear-gradient(135deg, var(--p), var(--p2)); color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
-    .btn-d { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.4); color: #fca5a5; }
-    .err { color: #fca5a5; background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.35); padding: 9px 12px; border-radius: 10px; font-size: 13px; }
-
-    .app { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    .topbar {
-      height: 62px; padding: 0 14px; border-bottom: 1px solid var(--border);
-      background: var(--panel); display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 30;
+    .btn-go { border: 0; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #041016; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 11px; }
+    .btn-danger { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.35); color: #fca5a5; }
+    .alert {
+      padding: 10px 12px; border-radius: 12px; font-size: 12px;
+      background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.35); color: #fecaca;
     }
-    .hamburger { width: 42px; height: 42px; border-radius: 13px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 18px; cursor: pointer; }
-    .verified { color: #38bdf8; font-weight: 800; font-size: 12px; }
 
-    .drawer-bg { position: fixed; inset: 0; background: rgba(2,6,23,.68); z-index: 60; display: flex; }
-    .drawer {
-      width: 310px; max-width: 88vw; height: 100%; background: var(--panel-s);
-      border-inline-end: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+    /* Shell */
+    .shell { height: 100dvh; display: grid; grid-template-rows: 60px 1fr; overflow: hidden; }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--line);
     }
-    .drawer-profile { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); }
-    .avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; background: linear-gradient(135deg, var(--p), var(--p2)); display: grid; place-items: center; color: #fff; font-weight: 800; flex-shrink: 0; }
-    .drawer-item { width: 100%; border: 0; background: transparent; color: var(--text); padding: 11px 13px; border-radius: 12px; text-align: start; font-family: inherit; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-    .drawer-item:hover, .drawer-item.active { background: var(--soft); color: #60a5fa; }
-    .wallet-pill { background: rgba(16, 185, 129, 0.16); color: var(--ok); padding: 2px 9px; border-radius: 999px; font-weight: 800; }
+    .grid { height: 100%; min-height: 0; display: grid; grid-template-columns: 320px 1fr; }
+    .panel { border-inline-end: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
+    .panel-top { padding: 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+    .list { flex: 1; overflow-y: auto; padding: 8px; display: grid; gap: 6px; align-content: start; }
+    .item {
+      border: 1px solid transparent; background: transparent; color: var(--ink);
+      padding: 11px 12px; border-radius: 14px; text-align: start; cursor: pointer; font-family: inherit;
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+    .item:hover { background: var(--surface-2); }
+    .item.active { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
 
-    .body-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px 1fr; overflow: hidden; }
-    .side-col { border-inline-end: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
-    .side-head { padding: 12px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
-    .chat-list { flex: 1; overflow-y: auto; padding: 8px; display: grid; gap: 6px; align-content: start; }
-    .chat-row { border: 1px solid transparent; background: transparent; color: var(--text); padding: 11px 12px; border-radius: 14px; text-align: start; cursor: pointer; font-family: inherit; display: flex; justify-content: space-between; gap: 8px; }
-    .chat-row:hover { background: var(--card); }
-    .chat-row.active { background: var(--soft); border-color: rgba(37,99,235,.45); }
+    .stage { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .chat-head { padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface); display: flex; justify-content: space-between; align-items: center; }
+    .stream { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .bubble { max-width: min(75%, 520px); padding: 10px 13px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 4px; }
+    .bubble.me { align-self: flex-start; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #041016; border: 0; font-weight: 600; }
+    .composer { padding: 10px 12px; border-top: 1px solid var(--line); background: var(--surface); display: flex; gap: 8px; }
 
-    .main-col { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-    .view { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; display: grid; gap: 14px; align-content: start; }
-    .chat-view { padding: 0; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-    .chat-top { padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--panel); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { max-width: min(74%, 540px); padding: 10px 13px; border-radius: 16px; background: var(--panel-s); border: 1px solid var(--border); display: grid; gap: 4px; }
-    .msg.mine { align-self: flex-start; background: linear-gradient(135deg, var(--p), var(--p2)); color: #fff; border: 0; }
-    .msg-meta { font-size: 11px; opacity: 0.78; display: flex; justify-content: space-between; gap: 10px; }
-    .composer { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--panel); display: flex; gap: 8px; align-items: flex-end; }
-    .composer textarea { resize: none; max-height: 120px; }
+    .page { flex: 1; overflow-y: auto; padding: 18px; display: grid; gap: 14px; align-content: start; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 10px; }
+    .bal { font-size: 30px; font-weight: 800; color: #34d399; }
 
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: grid; gap: 10px; box-shadow: var(--shadow); }
-    .wallet-balance { font-size: 32px; font-weight: 800; color: var(--ok); }
-    .tx-item { padding: 9px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 13px; }
-    .modal-bg { position: fixed; inset: 0; background: rgba(2,6,23,.72); z-index: 80; display: grid; place-items: center; padding: 16px; }
-    .modal { width: 100%; max-width: 460px; }
-    .toast-wrap { position: fixed; bottom: 16px; inset-inline-start: 16px; z-index: 95; display: grid; gap: 8px; }
-    .toast { background: var(--panel-s); border: 1px solid var(--border); padding: 10px 14px; border-radius: 12px; font-size: 13px; box-shadow: var(--shadow); }
+    /* Drawer */
+    .mask { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.7); z-index: 50; display: flex; }
+    .sheet { width: 300px; max-width: 86vw; height: 100%; background: var(--surface); border-inline-end: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .nav { width: 100%; border: 0; background: transparent; color: var(--ink); padding: 11px 12px; border-radius: 12px; text-align: start; font-family: inherit; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; }
+    .nav:hover, .nav.on { background: rgba(16, 185, 129, 0.14); color: #34d399; }
 
-    @media (max-width: 840px) {
-      .body-grid { grid-template-columns: 1fr; }
-      .side-col.hide-m { display: none; }
-      .main-col.hide-m { display: none; }
+    .modal-mask { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); z-index: 70; display: grid; place-items: center; padding: 16px; }
+    .toasts { position: fixed; bottom: 14px; inset-inline-start: 14px; z-index: 90; display: grid; gap: 6px; }
+    .toast { background: var(--surface-2); border: 1px solid var(--line); padding: 10px 14px; border-radius: 12px; font-size: 12px; }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+      .panel.hide-m, .stage.hide-m { display: none; }
     }
   </style>
 </head>
 <body>
-  <div id="offlineBar" class="offline-bar hidden">لا يوجد اتصال بالإنترنت</div>
-
-  <section id="authView" class="auth-wrap">
-    <form id="authForm" class="auth-card">
+  <section id="gate" class="gate">
+    <form id="gateForm" class="gate-box">
       <div class="between">
         <div>
-          <h2 style="margin:0">YMR Chat</h2>
-          <div class="xs muted">دردشة فردية برقم الهاتف + جروبات + محفظة YMR</div>
+          <h2 style="margin:0">YMR Neo</h2>
+          <div class="sub">دردشة برقم الهاتف • جروبات • محفظة YMR</div>
         </div>
-        <span class="verified" dir="ltr">1:1 &amp; Groups</span>
+        <span class="pill-badge" dir="ltr">1:1 &amp; Groups</span>
       </div>
 
-      <div class="tabs">
-        <button type="button" class="tab active" data-mode="login">دخول بالرقم</button>
-        <button type="button" class="tab" data-mode="signup">حساب جديد</button>
+      <div class="mode-switch" role="tablist">
+        <button type="button" class="mode-btn on" id="tabLogin" data-mode="login">تسجيل دخول</button>
+        <button type="button" class="mode-btn" id="tabSignup" data-mode="signup">حساب جديد</button>
       </div>
 
-      <label>رقم الهاتف <input id="authPhone" type="tel" required placeholder="+2010xxxxxxxx" /></label>
-      <label>كلمة المرور <input id="authPass" type="password" required placeholder="••••••••" /></label>
-      <label id="nameWrap" class="hidden">الاسم <input id="authName" placeholder="اسمك الظاهر" /></label>
-      <label id="bioWrap" class="hidden">السيرة الذاتية <textarea id="authBio" rows="2" placeholder="اكتب نبذة عنك..."></textarea></label>
-      <button class="btn btn-p" type="submit" id="authSubmit">دخول</button>
-      <div id="authErr" class="err hidden"></div>
+      <label>رقم الهاتف
+        <input id="inPhone" type="tel" required placeholder="+2010xxxxxxxx" />
+      </label>
+      <label>كلمة المرور
+        <input id="inPass" type="password" required placeholder="••••••••" />
+      </label>
+
+      <div id="signupFields" class="hide" style="display:grid;gap:10px">
+        <label>الاسم الظاهر
+          <input id="inName" placeholder="اسمك" />
+        </label>
+        <label>السيرة الذاتية
+          <textarea id="inBio" rows="2" placeholder="نبذة قصيرة..."></textarea>
+        </label>
+      </div>
+
+      <button id="gateSubmit" class="btn btn-go" type="submit">دخول</button>
+      <div id="gateAlert" class="alert hide"></div>
     </form>
   </section>
 
-  <div id="appView" class="app hidden">
-    <header class="topbar">
-      <div class="row">
-        <button type="button" class="hamburger" id="menuBtn" aria-label="القائمة">☰</button>
+  <div id="shell" class="shell hide">
+    <header class="bar">
+      <div class="flex">
+        <button type="button" class="btn btn-sm" id="openSheet">☰</button>
         <div>
-          <strong id="topTitle">المحادثات</strong>
-          <div class="xs muted" id="topSub">بحث برقم الهاتف</div>
+          <strong id="barTitle">المحادثات</strong>
+          <div class="sub" id="barSub">YMR Chat Neo</div>
         </div>
       </div>
-      <div class="row">
-        <button type="button" class="btn btn-sm btn-p" id="newDmBtn">+ شات برقم</button>
-        <button type="button" class="btn btn-sm" id="newGroupBtn">+ جروب</button>
+      <div class="flex">
+        <button type="button" class="btn btn-sm btn-go" id="btnDm">+ فردي</button>
+        <button type="button" class="btn btn-sm" id="btnGrp">+ جروب</button>
       </div>
     </header>
 
-    <div id="drawerBg" class="drawer-bg hidden">
-      <aside class="drawer">
+    <div id="sheetMask" class="mask hide">
+      <aside class="sheet">
         <div class="between">
-          <strong>حسابي والقائمة</strong>
-          <button type="button" class="btn btn-sm" id="closeDrawerBtn">✕</button>
+          <strong>القائمة</strong>
+          <button type="button" class="btn btn-sm" id="closeSheet">✕</button>
         </div>
-
-        <div class="drawer-profile">
-          <img id="drawerAvatarImg" class="avatar hidden" alt="avatar" />
-          <div id="drawerAvatarFallback" class="avatar">Y</div>
-          <div style="min-width:0">
-            <div class="row">
-              <strong id="drawerName" class="truncate">مستخدم</strong>
-              <span id="drawerVerified" class="verified hidden">✔</span>
+        <div class="card" style="padding:12px">
+          <div class="flex">
+            <img id="meImg" class="hide" style="width:44px;height:44px;border-radius:50%;object-fit:cover" alt="" />
+            <div id="meBadge" class="pill-badge">Y</div>
+            <div style="min-width:0">
+              <div id="meName" class="cut" style="font-weight:800">مستخدم</div>
+              <div id="mePhone" class="sub cut"></div>
             </div>
-            <div id="drawerPhone" class="xs muted truncate"></div>
-            <div id="drawerBio" class="xs muted truncate"></div>
           </div>
         </div>
-
-        <button type="button" class="drawer-item active" data-tab="chats"><span>المحادثات والجروبات</span></button>
-        <button type="button" class="drawer-item" data-tab="wallet"><span>المحفظة</span><span id="drawerBalance" class="xs wallet-pill">0 YMR</span></button>
-        <button type="button" class="drawer-item" data-tab="profile"><span>تعديل الحساب والصورة</span></button>
-        <button type="button" class="drawer-item" data-tab="chat-settings"><span>إعدادات الدردشة</span></button>
-        <button type="button" class="drawer-item" data-tab="super"><span>لوحة السوبر أدمن</span></button>
-        <button type="button" class="btn btn-d btn-sm" id="logoutBtn" style="margin-top:auto">تسجيل الخروج</button>
+        <button type="button" class="nav on" data-page="chat"><span>المحادثات</span></button>
+        <button type="button" class="nav" data-page="wallet"><span>المحفظة</span><span id="navBal" class="pill-badge">0 YMR</span></button>
+        <button type="button" class="nav" data-page="profile"><span>الحساب والصورة</span></button>
+        <button type="button" class="nav" data-page="settings"><span>الإعدادات</span></button>
+        <button type="button" class="nav" data-page="super"><span>السوبر أدمن</span></button>
+        <button type="button" class="btn btn-danger btn-sm" id="btnLogout" style="margin-top:auto">خروج</button>
       </aside>
     </div>
 
-    <div class="body-grid">
-      <aside class="side-col" id="sideCol">
-        <div class="side-head">
-          <input id="searchConv" type="search" placeholder="ابحث باسم أو رقم..." />
-          <div class="row">
-            <button type="button" class="btn btn-sm" id="filterAll" style="flex:1">الكل</button>
-            <button type="button" class="btn btn-sm" id="filterDm" style="flex:1">فردي</button>
-            <button type="button" class="btn btn-sm" id="filterGroup" style="flex:1">جروبات</button>
+    <div class="grid">
+      <aside class="panel" id="panelList">
+        <div class="panel-top">
+          <input id="qList" type="search" placeholder="بحث باسم أو رقم..." />
+          <div class="flex">
+            <button type="button" class="btn btn-sm" id="fAll" style="flex:1">الكل</button>
+            <button type="button" class="btn btn-sm" id="fDm" style="flex:1">فردي</button>
+            <button type="button" class="btn btn-sm" id="fGrp" style="flex:1">جروب</button>
           </div>
         </div>
-        <div id="convList" class="chat-list"></div>
+        <div id="convBox" class="list"></div>
       </aside>
 
-      <main class="main-col" id="mainCol">
-        <section id="tab-chats" class="chat-view">
-          <div class="chat-top">
-            <div class="row">
-              <button type="button" class="btn btn-sm" id="backListBtn">→</button>
+      <main class="stage" id="stage">
+        <section id="page-chat" style="display:flex;flex-direction:column;height:100%">
+          <div class="chat-head">
+            <div class="flex">
+              <button type="button" class="btn btn-sm" id="btnBack">→</button>
               <div>
-                <div id="activeChatTitle" style="font-weight:700">اختر محادثة فردية أو جروب</div>
-                <div id="activeChatMeta" class="xs muted"></div>
+                <div id="chatTitle" style="font-weight:800">اختر محادثة</div>
+                <div id="chatSub" class="sub"></div>
               </div>
             </div>
-            <button type="button" class="btn btn-sm hidden" id="addMemberBtn">+ إضافة عضو</button>
+            <button type="button" class="btn btn-sm hide" id="btnAddMember">+ عضو</button>
           </div>
-
-          <div id="msgs" class="msgs"></div>
-
-          <form id="msgForm" class="composer">
-            <input type="file" id="chatImgInput" accept="image/*" class="hidden" />
-            <button type="button" class="btn btn-sm" id="chatImgBtn" title="صورة">🖼️</button>
-            <textarea id="msgInput" rows="1" placeholder="اكتب رسالتك..."></textarea>
-            <button type="submit" class="btn btn-p btn-sm">إرسال</button>
+          <div id="stream" class="stream"></div>
+          <form id="sendForm" class="composer">
+            <input type="file" id="fileMsg" accept="image/*" class="hide" />
+            <button type="button" class="btn btn-sm" id="btnImg">🖼️</button>
+            <input id="inMsg" placeholder="اكتب رسالة..." />
+            <button type="submit" class="btn btn-go btn-sm">إرسال</button>
           </form>
         </section>
 
-        <section id="tab-wallet" class="view hidden">
+        <section id="page-wallet" class="page hide">
           <div class="card">
-            <div class="xs muted">رصيد محفظتك بعملة YMR</div>
-            <div id="walletBalance" class="wallet-balance">0 YMR</div>
-            <div class="row">
-              <input id="giftCodeInput" placeholder="أدخل كود هدية أو شحن YMR" />
-              <button type="button" class="btn btn-p" id="redeemCodeBtn">استبدال</button>
+            <div class="sub">رصيد YMR</div>
+            <div id="balText" class="bal">0 YMR</div>
+            <div class="flex">
+              <input id="inGift" placeholder="كود هدية YMR" />
+              <button type="button" class="btn btn-go" id="btnGift">استبدال</button>
             </div>
           </div>
           <div class="card">
-            <strong>تحويل YMR برقم الهاتف</strong>
-            <div class="row">
-              <input id="transferPhone" placeholder="رقم هاتف المستلم" />
-              <input id="transferAmount" type="number" min="1" placeholder="الكمية" style="max-width:120px" />
-              <button type="button" class="btn btn-p" id="transferBtn">تحويل</button>
+            <strong>تحويل برقم الهاتف</strong>
+            <div class="flex">
+              <input id="toPhone" placeholder="+2010xxxxxxxx" />
+              <input id="toAmt" type="number" min="1" placeholder="الكمية" style="max-width:110px" />
+              <button type="button" class="btn btn-go" id="btnSendYmr">تحويل</button>
             </div>
-          </div>
-          <div class="card">
-            <strong>سجل المعاملات</strong>
-            <div id="walletTxList" style="display:grid;gap:6px"><div class="xs muted">لا توجد معاملات بعد</div></div>
           </div>
         </section>
 
-        <section id="tab-profile" class="view hidden">
+        <section id="page-profile" class="page hide">
+          <div class="card" style="max-width:480px">
+            <strong>تعديل الحساب</strong>
+            <input type="file" id="fileAv" accept="image/*" class="hide" />
+            <button type="button" class="btn btn-sm" id="btnAv">اختيار صورة من المعرض</button>
+            <label>الاسم <input id="edName" /></label>
+            <label>السيرة الذاتية <textarea id="edBio" rows="3"></textarea></label>
+            <button type="button" class="btn btn-go" id="btnSaveProf">حفظ</button>
+          </div>
+        </section>
+
+        <section id="page-settings" class="page hide">
+          <div class="card" style="max-width:480px">
+            <strong>الإعدادات</strong>
+            <label class="flex" style="justify-content:space-between"><span>الوضع النهاري</span><input type="checkbox" id="chkDay" style="width:auto" /></label>
+          </div>
+        </section>
+
+        <section id="page-super" class="page hide">
           <div class="card" style="max-width:520px">
-            <strong>تعديل الملف الشخصي</strong>
-            <div class="row">
-              <input type="file" id="avatarFile" accept="image/*" class="hidden" />
-              <button type="button" class="btn btn-sm" id="pickAvatarBtn">اختيار صورة من المعرض</button>
-              <span id="avatarStatus" class="xs muted"></span>
+            <strong>السوبر أدمن</strong>
+            <div class="flex">
+              <input id="inSuper" placeholder="كود السوبر أدمن" />
+              <button type="button" class="btn btn-go" id="btnSuper">دخول</button>
             </div>
-            <label>الاسم <input id="profName" /></label>
-            <label>السيرة الذاتية <textarea id="profBio" rows="3"></textarea></label>
-            <button type="button" class="btn btn-p" id="saveProfBtn">حفظ التعديلات</button>
-          </div>
-        </section>
-
-        <section id="tab-chat-settings" class="view hidden">
-          <div class="card" style="max-width:520px">
-            <strong>إعدادات الدردشة</strong>
-            <label class="row" style="justify-content:space-between"><span>الوضع الليلي</span><input type="checkbox" id="darkToggle" checked style="width:auto" /></label>
-            <label class="row" style="justify-content:space-between"><span>إرسال بـ Enter</span><input type="checkbox" id="enterSendToggle" checked style="width:auto" /></label>
-            <label class="row" style="justify-content:space-between"><span>تنبيه صوتي عند وصول رسالة</span><input type="checkbox" id="soundToggle" checked style="width:auto" /></label>
-          </div>
-        </section>
-
-        <section id="tab-super" class="view hidden">
-          <div class="card" style="max-width:640px">
-            <strong>لوحة السوبر أدمن</strong>
-            <div class="xs muted">التحقق الفعلي في الإنتاج يكون عبر RPC (<code>is_super_admin</code>) وسياسات RLS في Supabase.</div>
-            <div id="superGateBox" class="row">
-              <input id="superCodeInput" placeholder="أدخل كود السوبر أدمن" />
-              <button type="button" class="btn btn-p" id="unlockSuperBtn">دخول</button>
-            </div>
-            <div id="superTools" class="hidden" style="display:grid;gap:12px">
-              <div class="card" style="padding:12px">
-                <strong>توثيق / حظر حساب برقم الهاتف</strong>
-                <div class="row">
-                  <input id="targetPhone" placeholder="+2010xxxxxxxx" />
-                  <button type="button" class="btn btn-sm btn-p" id="verifyUserBtn">توثيق ✔</button>
-                  <button type="button" class="btn btn-sm btn-d" id="banUserBtn">حظر</button>
-                </div>
-              </div>
-              <div class="card" style="padding:12px">
-                <strong>إنشاء كود هدية YMR</strong>
-                <div class="row">
-                  <input id="giftCodeGen" placeholder="مثال: YMR-GIFT-50" />
-                  <input id="giftAmountGen" type="number" min="1" placeholder="قيمة YMR" style="max-width:120px" />
-                  <button type="button" class="btn btn-sm btn-p" id="createGiftBtn">إنشاء</button>
-                </div>
+            <div id="superBox" class="hide" style="display:grid;gap:8px">
+              <div class="flex">
+                <input id="supPhone" placeholder="+2010xxxxxxxx" />
+                <button type="button" class="btn btn-sm btn-go" id="btnVerify">توثيق ✔</button>
+                <button type="button" class="btn btn-sm btn-danger" id="btnBan">حظر</button>
               </div>
             </div>
           </div>
@@ -315,44 +298,103 @@
     </div>
   </div>
 
-  <div id="modalBg" class="modal-bg hidden">
-    <div class="card modal">
-      <div class="between">
-        <strong id="modalTitle">نافذة</strong>
-        <button type="button" class="btn btn-sm" id="closeModal">✕</button>
-      </div>
-      <div id="modalBody" style="display:grid;gap:10px"></div>
+  <div id="modalMask" class="modal-mask hide">
+    <div class="card" style="width:100%;max-width:420px">
+      <div class="between"><strong id="mTitle">نافذة</strong><button type="button" class="btn btn-sm" id="mClose">✕</button></div>
+      <div id="mBody" style="display:grid;gap:10px"></div>
     </div>
   </div>
-
-  <div id="toasts" class="toast-wrap"></div>
+  <div id="toasts" class="toasts"></div>
 
   <script>
     const SUPABASE_URL = "https://xfsfulfumoygnhxzknvk.supabase.co";
     const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
-    const SUPER_ADMIN_CODE = "YMR-SUPER-2026";
+    const SUPER_CODE = "YMR-SUPER-2026";
 
-    let authMode = "login", me = null, profile = null, convs = [], activeConv = null, filterType = "all", sub = null, profileSub = null;
-    const phoneToAuthEmail = (p) => `${p.replace(/[^\d+]/g, "")}@phone.ymr.local`;
-    const fmtTime = (iso) => new Date(iso || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    let mode = "login", me = null, convs = [], active = null, filter = "all", ch = null;
+    const phoneEmail = (p) => `${p.replace(/[^\d+]/g, "")}@phone.ymr.local`;
+    const toast = (m) => { const d = document.createElement("div"); d.className = "toast"; d.textContent = m; toasts.appendChild(d); setTimeout(() => d.remove(), 3000); };
+    const showAlert = (m) => { gateAlert.textContent = m; gateAlert.classList.remove("hide"); };
 
-    const toast = (m) => { const d = document.createElement("div"); d.className = "toast"; d.textContent = m; toasts.appendChild(d); setTimeout(() => d.remove(), 3200); };
-    const openModal = (t, html, fn) => { modalTitle.textContent = t; modalBody.innerHTML = html; modalBg.classList.remove("hidden"); fn?.(); };
-    const closeModalFn = () => modalBg.classList.add("hidden");
-    closeModal.onclick = closeModalFn;
-    modalBg.onclick = (e) => { if (e.target === modalBg) closeModalFn(); };
-
-    function showAuth(msg) {
-      appView.classList.add("hidden");
-      authView.classList.remove("hidden");
-      if (msg) { authErr.textContent = msg; authErr.classList.remove("hidden"); }
+    // تبديل التبويبات فوري ومستقل عن Supabase
+    function setMode(next) {
+      mode = next;
+      tabLogin.classList.toggle("on", mode === "login");
+      tabSignup.classList.toggle("on", mode === "signup");
+      signupFields.classList.toggle("hide", mode !== "signup");
+      gateSubmit.textContent = mode === "login" ? "دخول" : "إنشاء حساب";
+      gateAlert.classList.add("hide");
     }
+    tabLogin.addEventListener("click", () => setMode("login"));
+    tabSignup.addEventListener("click", () => setMode("signup"));
 
-    // ربط التبويبات أولاً عشان تشتغل دايمًا حتى لو المفتاح لسه متبدلش
-    document.querySelectorAll(".tab").forEach((t) => {
-      t.addEventListener("click", () => {
-        authMode = t.dataset.mode || "login";
-        document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
-        nameWrap.classList.toggle("hidden", authMode !== "signup");
-        bioWrap.classList.toggle("hidden", authMode !== "signup");
-      
+    const readyKey = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
+    const sb = (window.supabase && readyKey) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    // Sheet & Pages
+    openSheet.onclick = () => sheetMask.classList.remove("hide");
+    closeSheet.onclick = () => sheetMask.classList.add("hide");
+    sheetMask.onclick = (e) => { if (e.target === sheetMask) sheetMask.classList.add("hide"); };
+    document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
+      document.querySelectorAll(".nav").forEach(x => x.classList.toggle("on", x === b));
+      ["chat","wallet","profile","settings","super"].forEach(p => document.getElementById("page-" + p).classList.toggle("hide", p !== b.dataset.page));
+      barTitle.textContent = b.textContent.trim();
+      sheetMask.classList.add("hide");
+    });
+
+    // Modal
+    const openM = (t, html, fn) => { mTitle.textContent = t; mBody.innerHTML = html; modalMask.classList.remove("hide"); fn?.(); };
+    mClose.onclick = () => modalMask.classList.add("hide");
+
+    // Auth
+    gateForm.onsubmit = async (e) => {
+      e.preventDefault();
+      gateAlert.classList.add("hide");
+      if (!sb) return showAlert("ضع مفتاح SUPABASE_ANON_KEY الحقيقي في الكود أولاً.");
+      const email = phoneEmail(inPhone.value.trim()), password = inPass.value;
+      if (mode === "login") {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) showAlert(error.message);
+      } else {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) return showAlert(error.message);
+        if (data.user) {
+          await sb.from("profiles").upsert({
+            id: data.user.id, phone: inPhone.value.trim(),
+            display_name: inName.value.trim() || inPhone.value.trim(),
+            bio: inBio.value.trim() || "", ymr_balance: 0, is_verified: false, is_banned: false
+          });
+        }
+      }
+    };
+    btnLogout.onclick = () => sb?.auth.signOut();
+
+    // Conversations
+    async function loadConvs() {
+      if (!sb || !me) return;
+      const { data } = await sb.from("conversation_members").select("conversations(id,title,type)").eq("user_id", me.id);
+      convs = (data || []).map(x => x.conversations).filter(Boolean);
+      renderConvs();
+    }
+    function renderConvs() {
+      const q = qList.value.trim().toLowerCase();
+      const rows = convs.filter(c => (filter === "all" || c.type === filter) && (c.title || "").toLowerCase().includes(q));
+      convBox.innerHTML = rows.length ? "" : `<div class="sub" style="padding:12px">لا توجد محادثات</div>`;
+      rows.forEach(c => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "item" + (active?.id === c.id ? " active" : "");
+        b.innerHTML = `<span class="cut">${c.type === "group" ? "👥 " : "📱 "}${c.title}</span><span class="sub">${c.type === "group" ? "جروب" : "فردي"}</span>`;
+        b.onclick = () => openChat(c); convBox.appendChild(b);
+      });
+    }
+    fAll.onclick = () => { filter = "all"; renderConvs(); };
+    fDm.onclick = () => { filter = "dm"; renderConvs(); };
+    fGrp.onclick = () => { filter = "group"; renderConvs(); };
+    qList.oninput = renderConvs;
+
+    btnDm.onclick = () => openM("شات فردي برقم", `<input id="dmP" placeholder="+2010xxxxxxxx"/><button class="btn btn-go" id="goDm">فتح</button>`, () => {
+      goDm.onclick = async () => {
+        const { data: u } = await sb.from("profiles").select("id,display_name,phone").eq("phone", dmP.value.trim()).maybeSingle();
+        if (!u) return toast("الرقم غير موجود");
+        const { data: conv } = await sb.from("conversations").insert({ title: u.display_name || u.phone, type: "dm", created_by: me.id }).select().single();
+        await sb.from("conversation_members").insert([{ conversation_id: conv.id, user_id: me.id, member_role: "owner" }, { co
