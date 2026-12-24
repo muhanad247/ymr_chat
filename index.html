@@ -5,296 +5,487 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#075e54" />
   <title>YMR Chat</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --bg: #efeae2; --panel: #ffffff; --primary: #075e54; --accent: #25d366; --text: #111b21; --muted: #667781; --mine: #d9fdd3; }
-    body.dark { --bg: #0b141a; --panel: #111b21; --primary: #1f2c34; --accent: #00a884; --text: #e9edef; --muted: #8696a0; --mine: #005c4b; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    header { background: var(--primary); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
-    .badge { background: #1da1f2; color: #fff; border-radius: 999px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
-    .card { background: var(--panel); margin: 12px; padding: 14px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-    input, select, button { width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
-    button { background: var(--primary); color: #fff; border: none; font-weight: 700; cursor: pointer; }
-    button.secondary { background: #334155; }
-    button.green { background: var(--accent); color: #052e16; }
-    .tabs { display: flex; gap: 6px; padding: 8px 12px; background: var(--panel); overflow-x: auto; border-bottom: 1px solid rgba(0,0,0,.08); }
-    .tabs button { width: auto; white-space: nowrap; padding: 8px 12px; font-size: 13px; background: transparent; color: var(--muted); }
-    .tabs button.active { background: var(--primary); color: #fff; }
-    .chat-list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid rgba(0,0,0,.06); cursor: pointer; }
-    .msgs { height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
-    .msg { max-width: 80%; padding: 8px 12px; border-radius: 10px; background: var(--panel); align-self: flex-start; }
-    .msg.mine { background: var(--mine); align-self: flex-end; }
-    .meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; gap: 8px; }
-    .row { display: flex; gap: 8px; }
-    .row > * { flex: 1; }
-    .hidden { display: none !important; }
-    .small { font-size: 12px; color: var(--muted); }
+    :root {
+      --bg: #efeae2;
+      --panel: #ffffff;
+      --primary: #075e54;
+      --primary-dark: #054c44;
+      --accent: #25d366;
+      --text: #111b21;
+      --muted: #667781;
+      --border: #e2e8f0;
+      --msg-out: #d9fdd3;
+      --msg-in: #ffffff;
+    }
+    body.dark {
+      --bg: #0b141a;
+      --panel: #111b21;
+      --primary: #1f2c34;
+      --primary-dark: #111b21;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --border: #222e35;
+      --msg-out: #005c4b;
+      --msg-in: #202c33;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: var(--primary); color: #fff; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    button {
+      border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer;
+      background: var(--primary-dark); color: #fff; font-size: 13px;
+    }
+    button.secondary { background: rgba(255,255,255,0.16); }
+    button.green { background: #128c7e; }
+    .auth-wrap {
+      max-width: 420px; width: calc(100% - 24px); margin: 40px auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .auth-wrap h2 { margin: 0 0 12px; font-size: 20px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field textarea, .field select {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
+    .app-wrap { flex: 1; display: none; min-height: 0; }
+    .app-wrap.active { display: flex; }
+    .sidebar {
+      width: 320px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+    }
+    .sidebar-top { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .chat-list { flex: 1; overflow-y: auto; }
+    .chat-item {
+      padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .chat-item:hover, .chat-item.active { background: var(--bg); }
+    .chat-item .title { font-weight: 600; font-size: 15px; }
+    .chat-item .meta { font-size: 12px; color: var(--muted); }
+    .main-chat { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .chat-header {
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .messages {
+      flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg {
+      max-width: 75%; padding: 9px 12px; border-radius: 12px; font-size: 14px; line-height: 1.5;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.06); word-wrap: break-word;
+    }
+    .msg.out { align-self: flex-start; background: var(--msg-out); }
+    .msg.in { align-self: flex-end; background: var(--msg-in); }
+    .msg .sender { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .msg .time { font-size: 10px; color: var(--muted); text-align: left; margin-top: 3px; }
+    .composer {
+      background: var(--panel); border-top: 1px solid var(--border);
+      padding: 10px; display: flex; gap: 8px;
+    }
+    .composer input {
+      flex: 1; padding: 10px 14px; border-radius: 20px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
+    .status { font-size: 12px; color: #b91c1c; margin-top: 8px; min-height: 18px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal {
+      background: var(--panel); border-radius: 12px; padding: 18px; width: 100%; max-width: 400px;
+      border: 1px solid var(--border);
+    }
+    .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    @media (max-width: 768px) {
+      .sidebar { width: 100%; }
+      .sidebar.hidden { display: none; }
+      .main-chat.hidden { display: none; }
+    }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <strong>YMR Chat</strong>
-      <span id="hdrUser" class="small" style="color:#dcfce7; display:block;">غير مسجل</span>
+      <h1>YMR Chat</h1>
+      <div id="userBadge" style="font-size:12px;opacity:.85;">غير مسجل</div>
     </div>
-    <div class="row" style="flex:0; gap:6px;">
-      <button id="themeBtn" style="width:auto; padding:6px 10px;" onclick="toggleTheme()">ليلي</button>
-      <button id="logoutBtn" class="hidden" style="width:auto; padding:6px 10px; background:#991b1b;" onclick="logout()">خروج</button>
+    <div class="header-actions">
+      <button class="secondary" onclick="toggleDark()">ليلي</button>
+      <button id="logoutBtn" class="secondary" style="display:none;" onclick="logout()">خروج</button>
     </div>
   </header>
 
-  <section id="authScreen" class="card">
-    <h3>تسجيل الدخول برقم الفون</h3>
-    <p class="small">ملاحظة: هذه نسخة تجريبية محلية على جهازك (بدون سيرفر حقيقي بعد). لربط الأدمن تلقائيًا على السيرفر لاحقًا استخدم <code>ADMIN_PHONE</code>.</p>
-    <input id="phoneInput" type="tel" placeholder="+201xxxxxxxxx" />
-    <input id="nameInput" type="text" placeholder="الاسم الظاهر" />
-    <input id="adminKeyInput" type="password" placeholder="رمز Super Admin التجريبي (اختياري: YMR-SUPER-2026)" />
-    <button onclick="login()">دخول</button>
-  </section>
-
-  <section id="appScreen" class="hidden">
-    <div class="tabs">
-      <button class="active" data-tab="chatsTab" onclick="switchTab('chatsTab', this)">المحادثات</button>
-      <button data-tab="walletTab" onclick="switchTab('walletTab', this)">محفظة YMR</button>
-      <button data-tab="verifyTab" onclick="switchTab('verifyTab', this)">التوثيق</button>
-      <button id="adminTabBtn" class="hidden" data-tab="adminTab" onclick="switchTab('adminTab', this)">Super Admin</button>
-    </div>
-
-    <div id="chatsTab" class="card">
-      <div class="row">
-        <input id="newChatName" placeholder="اسم شات أو جروب جديد" />
-        <button style="max-width:110px;" onclick="createChat()">إنشاء</button>
+  <div id="authBox" class="auth-wrap">
+    <h2 id="authTitle">تسجيل الدخول</h2>
+    <div id="signupFields" style="display:none;">
+      <div class="field">
+        <label>الاسم الظاهر</label>
+        <input id="displayNameInput" type="text" placeholder="مثال: مهند" />
       </div>
-      <div id="chatList"></div>
-      <hr />
-      <h4 id="activeChatTitle">اختر محادثة</h4>
-      <div id="messagesBox" class="msgs"></div>
-      <div class="row">
-        <input id="msgInput" placeholder="اكتب رسالة..." />
-        <button class="green" style="max-width:95px;" onclick="sendMsg()">إرسال</button>
+      <div class="field">
+        <label>اسم المستخدم (اختياري)</label>
+        <input id="usernameInput" type="text" placeholder="muhanad" />
       </div>
     </div>
-
-    <div id="walletTab" class="card hidden">
-      <h3>رصيدك: <span id="balanceVal">0</span> YMR</h3>
-      <input id="couponInput" placeholder="أدخل كود هدية أو كوبون (مثلاً: YMR50)" />
-      <button onclick="redeemCoupon()">استرداد الكود</button>
-      <h4>سجل المعاملات</h4>
-      <div id="txList" class="small"></div>
+    <div class="field">
+      <label>البريد الإلكتروني</label>
+      <input id="emailInput" type="email" placeholder="name@example.com" />
     </div>
-
-    <div id="verifyTab" class="card hidden">
-      <h3>حالة التوثيق</h3>
-      <p id="verifyStatus"></p>
-      <button class="green" onclick="buyVerifyWithWallet()">توثيق الحساب من محفظة YMR (<span id="verifyPriceLbl">100</span> YMR)</button>
-      <hr />
-      <h4>طلب توثيق يدوي (إيصال / مرجع)</h4>
-      <input id="receiptRef" placeholder="رقم التحويل أو ملاحظة الإيصال" />
-      <button class="secondary" onclick="requestManualVerify()">إرسال طلب توثيق</button>
+    <div class="field">
+      <label>كلمة المرور</label>
+      <input id="passwordInput" type="password" placeholder="••••••••" />
     </div>
-
-    <div id="adminTab" class="card hidden">
-      <h3>لوحة Super Admin</h3>
-      <label class="small">سعر التوثيق (YMR)</label>
-      <input id="adminPriceInput" type="number" />
-      <button onclick="saveSettings()">حفظ السعر</button>
-      <hr />
-      <h4>إنشاء كوبون / كود هدية</h4>
-      <input id="promoCodeInput" placeholder="الكود (مثلاً: GIFT25)" />
-      <select id="promoTypeInput">
-        <option value="wallet">إضافة رصيد YMR</option>
-        <option value="verify">توثيق مجاني</option>
-      </select>
-      <input id="promoValueInput" type="number" placeholder="قيمة YMR (لو رصيد)" />
-      <button onclick="createPromo()">إنشاء الكود</button>
-      <hr />
-      <h4>إدارة المستخدمين وطلبات التوثيق</h4>
-      <div id="adminUsersBox"></div>
-      <div id="adminReqBox"></div>
+    <div style="display:flex;gap:8px;">
+      <button id="authSubmitBtn" class="green" style="flex:1;" onclick="submitAuth()">دخول</button>
+      <button class="secondary" style="color:var(--text);border:1px solid var(--border);" onclick="switchAuthMode()">حساب جديد</button>
     </div>
-  </section>
+    <div id="authStatus" class="status"></div>
+  </div>
+
+  <div id="appBox" class="app-wrap">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div style="display:flex;gap:6px;">
+          <button class="green" style="flex:1;" onclick="openNewChatModal('direct')">محادثة خاصة</button>
+          <button style="flex:1;" onclick="openNewChatModal('group')">جروب جديد</button>
+        </div>
+        <input id="searchChats" type="text" placeholder="ابحث في المحادثات..." oninput="renderConversations()" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
+      </div>
+      <div id="chatList" class="chat-list"></div>
+    </aside>
+
+    <section id="mainChat" class="main-chat hidden">
+      <div class="chat-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="secondary" style="color:var(--text);border:1px solid var(--border);" onclick="backToList()">←</button>
+          <div>
+            <div id="activeChatTitle" style="font-weight:700;">اختر محادثة</div>
+            <div id="activeChatSub" style="font-size:12px;color:var(--muted);"></div>
+          </div>
+        </div>
+        <div id="walletInfo" style="font-size:12px;color:var(--muted);">الرصيد: 0</div>
+      </div>
+      <div id="messagesList" class="messages"></div>
+      <form class="composer" onsubmit="sendMessage(event)">
+        <input id="messageInput" type="text" placeholder="اكتب رسالتك..." autocomplete="off" />
+        <button class="green" type="submit">إرسال</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modalTitle" style="margin:0 0 10px;">محادثة جديدة</h3>
+      <div id="groupTitleField" class="field" style="display:none;">
+        <label>اسم الجروب</label>
+        <input id="groupTitleInput" type="text" placeholder="مثال: فريق YMR" />
+      </div>
+      <div class="field">
+        <label>البريد أو اسم المستخدم أو المعرف (UUID) للعضو الآخر</label>
+        <input id="targetUserInput" type="text" placeholder="username أو uuid" />
+      </div>
+      <div id="modalStatus" class="status"></div>
+      <div class="row">
+        <button class="secondary" style="color:var(--text);border:1px solid var(--border);" onclick="closeModal()">إلغاء</button>
+        <button class="green" onclick="createConversation()">إنشاء</button>
+      </div>
+    </div>
+  </div>
 
   <script>
-    const DB_KEY = 'ymr_chat_db_v1';
-    const SUPER_CODE = 'YMR-SUPER-2026';
-    let db = JSON.parse(localStorage.getItem(DB_KEY) || 'null') || {
-      settings: { verifyPrice: 100 },
-      users: {},
-      chats: [{ id: 'general', title: 'جروب العيلة العام', messages: [] }],
-      promos: { 'YMR50': { type: 'wallet', value: 50, usedBy: [] } },
-      requests: [],
-      sessionPhone: null
-    };
-    let activeChatId = 'general';
+    const SUPABASE_URL = "https://xfsfulfumoygnhxzknvk.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Q6iip1yxiwFj9gKXgc7i7w_vSkNJ2jr";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const save = () => { localStorage.setItem(DB_KEY, JSON.stringify(db)); render(); };
-    const normPhone = p => (p || '').replace(/\s+/g, '');
-    const currentUser = () => db.users[db.sessionPhone] || null;
+    let isSignup = false;
+    let currentUser = null;
+    let currentProfile = null;
+    let conversations = [];
+    let activeConversationId = null;
+    let msgChannel = null;
+    let modalType = "direct";
 
-    function toggleTheme() {
-      document.body.classList.toggle('dark');
-      document.getElementById('themeBtn').textContent = document.body.classList.contains('dark') ? 'فاتح' : 'ليلي';
+    function toggleDark() {
+      document.body.classList.toggle("dark");
     }
 
-    function login() {
-      const phone = normPhone(document.getElementById('phoneInput').value);
-      const name = document.getElementById('nameInput').value.trim() || phone;
-      const key = document.getElementById('adminKeyInput').value.trim();
-      if (!phone) return alert('اكتب رقم الفون');
-      if (!db.users[phone]) {
-        db.users[phone] = { phone, name, balance: 0, verified: false, banned: false, isSuperAdmin: false, tx: [] };
+    function switchAuthMode() {
+      isSignup = !isSignup;
+      document.getElementById("authTitle").textContent = isSignup ? "إنشاء حساب جديد" : "تسجيل الدخول";
+      document.getElementById("signupFields").style.display = isSignup ? "block" : "none";
+      document.getElementById("authSubmitBtn").textContent = isSignup ? "تسجيل" : "دخول";
+      document.getElementById("authStatus").textContent = "";
+    }
+
+    async function submitAuth() {
+      const status = document.getElementById("authStatus");
+      status.textContent = "";
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      if (!email || !password) {
+        status.textContent = "أدخل البريد الإلكتروني وكلمة المرور.";
+        return;
       }
-      if (key === SUPER_CODE) db.users[phone].isSuperAdmin = true;
-      db.users[phone].name = name;
-      if (db.users[phone].banned) return alert('هذا الحساب محظور');
-      db.sessionPhone = phone;
-      save();
-    }
 
-    function logout() { db.sessionPhone = null; save(); }
-
-    function switchTab(id, btn) {
-      document.querySelectorAll('#appScreen > .card').forEach(c => c.classList.add('hidden'));
-      document.getElementById(id).classList.remove('hidden');
-      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-    }
-
-    function createChat() {
-      const title = document.getElementById('newChatName').value.trim();
-      if (!title) return;
-      const id = 'c_' + Date.now();
-      db.chats.push({ id, title, messages: [] });
-      activeChatId = id;
-      document.getElementById('newChatName').value = '';
-      save();
-    }
-
-    function sendMsg() {
-      const u = currentUser();
-      const text = document.getElementById('msgInput').value.trim();
-      const chat = db.chats.find(c => c.id === activeChatId);
-      if (!u || !text || !chat) return;
-      chat.messages.push({ sender: u.phone, senderName: u.name, verified: u.verified, text, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
-      document.getElementById('msgInput').value = '';
-      save();
-    }
-
-    function redeemCoupon() {
-      const u = currentUser();
-      const code = document.getElementById('couponInput').value.trim().toUpperCase();
-      const promo = db.promos[code];
-      if (!promo) return alert('الكود غير صحيح');
-      if (promo.usedBy.includes(u.phone)) return alert('استخدمت هذا الكود من قبل');
-      promo.usedBy.push(u.phone);
-      if (promo.type === 'wallet') {
-        u.balance += Number(promo.value || 0);
-        u.tx.unshift(`+${promo.value} YMR (كود ${code})`);
-      } else if (promo.type === 'verify') {
-        u.verified = true;
-        u.tx.unshift(`توثيق مجاني (كود ${code})`);
-      }
-      document.getElementById('couponInput').value = '';
-      save();
-    }
-
-    function buyVerifyWithWallet() {
-      const u = currentUser();
-      const price = Number(db.settings.verifyPrice || 100);
-      if (u.verified) return alert('حسابك موثق بالفعل');
-      if (u.balance < price) return alert('رصيدك غير كافٍ');
-      u.balance -= price;
-      u.verified = true;
-      u.tx.unshift(`-${price} YMR (شراء توثيق)`);
-      save();
-    }
-
-    function requestManualVerify() {
-      const u = currentUser();
-      const ref = document.getElementById('receiptRef').value.trim();
-      if (!ref) return alert('اكتب رقم التحويل أو الملاحظة');
-      db.requests.push({ id: Date.now(), phone: u.phone, ref, status: 'pending' });
-      document.getElementById('receiptRef').value = '';
-      alert('تم إرسال الطلب للمراجعة');
-      save();
-    }
-
-    function saveSettings() {
-      db.settings.verifyPrice = Math.max(0, Number(document.getElementById('adminPriceInput').value || 100));
-      save();
-    }
-
-    function createPromo() {
-      const code = document.getElementById('promoCodeInput').value.trim().toUpperCase();
-      const type = document.getElementById('promoTypeInput').value;
-      const value = Number(document.getElementById('promoValueInput').value || 0);
-      if (!code) return;
-      db.promos[code] = { type, value, usedBy: [] };
-      alert('تم إنشاء الكود: ' + code);
-      save();
-    }
-
-    function adminToggleVerify(phone) { db.users[phone].verified = !db.users[phone].verified; save(); }
-    function adminToggleBan(phone) { db.users[phone].banned = !db.users[phone].banned; save(); }
-    function adminAddBalance(phone) {
-      const amt = Number(prompt('أدخل مبلغ YMR (ممكن سالب للخصم):', '50'));
-      if (Number.isNaN(amt)) return;
-      db.users[phone].balance += amt;
-      db.users[phone].tx.unshift(`${amt >= 0 ? '+' : ''}${amt} YMR (تعديل الإدارة)`);
-      save();
-    }
-    function approveReq(id, ok) {
-      const req = db.requests.find(r => r.id === id);
-      if (!req) return;
-      req.status = ok ? 'approved' : 'rejected';
-      if (ok && db.users[req.phone]) db.users[req.phone].verified = true;
-      save();
-    }
-
-    function render() {
-      const u = currentUser();
-      document.getElementById('authScreen').classList.toggle('hidden', !!u);
-      document.getElementById('appScreen').classList.toggle('hidden', !u);
-      document.getElementById('logoutBtn').classList.toggle('hidden', !u);
-      if (!u) { document.getElementById('hdrUser').textContent = 'غير مسجل'; return; }
-
-      document.getElementById('hdrUser').innerHTML = `${u.name} ${u.verified ? '<span class="badge">✓</span>' : ''} ${u.isSuperAdmin ? '(Super Admin)' : ''}`;
-      document.getElementById('adminTabBtn').classList.toggle('hidden', !u.isSuperAdmin);
-      document.getElementById('balanceVal').textContent = u.balance;
-      document.getElementById('verifyPriceLbl').textContent = db.settings.verifyPrice;
-      document.getElementById('verifyStatus').textContent = u.verified ? 'حسابك موثق ✓' : 'حسابك غير موثق';
-      document.getElementById('txList').innerHTML = u.tx.length ? u.tx.map(t => `<div>• ${t}</div>`).join('') : 'لا توجد معاملات بعد';
-
-      document.getElementById('chatList').innerHTML = db.chats.map(c =>
-        `<div class="chat-list-item" onclick="activeChatId='${c.id}';render();"><strong>${c.title}</strong><span class="small">${c.messages.length} رسالة</span></div>`
-      ).join('');
-
-      const chat = db.chats.find(c => c.id === activeChatId) || db.chats[0];
-      document.getElementById('activeChatTitle').textContent = chat ? chat.title : '';
-      document.getElementById('messagesBox').innerHTML = (chat ? chat.messages : []).map(m =>
-        `<div class="msg ${m.sender === u.phone ? 'mine' : ''}"><div><strong>${m.senderName}</strong> ${m.verified ? '<span class="badge">✓</span>' : ''}</div><div>${m.text}</div><div class="meta"><span>${m.time}</span></div></div>`
-      ).join('');
-
-      if (u.isSuperAdmin) {
-        document.getElementById('adminPriceInput').value = db.settings.verifyPrice;
-        document.getElementById('adminUsersBox').innerHTML = Object.values(db.users).map(usr =>
-          `<div class="card" style="margin:6px 0;">
-            <div><strong>${usr.name}</strong> (${usr.phone}) — ${usr.balance} YMR — ${usr.verified ? 'موثق' : 'غير موثق'}</div>
-            <div class="row">
-              <button onclick="adminToggleVerify('${usr.phone}')">توثيق/إلغاء</button>
-              <button onclick="adminAddBalance('${usr.phone}')">رصيد YMR</button>
-              <button class="secondary" onclick="adminToggleBan('${usr.phone}')">${usr.banned ? 'فك الحظر' : 'حظر'}</button>
-            </div>
-          </div>`
-        ).join('');
-        document.getElementById('adminReqBox').innerHTML = db.requests.filter(r => r.status === 'pending').map(r =>
-          `<div class="card" style="margin:6px 0;">طلب من ${r.phone}: ${r.ref}
-            <div class="row"><button class="green" onclick="approveReq(${r.id},true)">قبول</button><button class="secondary" onclick="approveReq(${r.id},false)">رفض</button></div>
-          </div>`
-        ).join('');
+      if (isSignup) {
+        const displayName = document.getElementById("displayNameInput").value.trim() || email.split("@")[0];
+        const username = document.getElementById("usernameInput").value.trim() || null;
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) { status.textContent = error.message; return; }
+        if (data.user) {
+          await sb.from("profiles").upsert({
+            id: data.user.id,
+            display_name: displayName,
+            username: username
+          });
+        }
+        status.style.color = "#15803d";
+        status.textContent = "تم إنشاء الحساب. إذا كان تأكيد البريد مفعلاً، فعّله من بريدك ثم سجل دخول.";
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          status.style.color = "#b91c1c";
+          status.textContent = error.message;
+        }
       }
     }
-    render();
+
+    async function logout() {
+      if (msgChannel) await sb.removeChannel(msgChannel);
+      await sb.auth.signOut();
+    }
+
+    async function loadSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      handleAuthChange(session);
+      sb.auth.onAuthStateChange((_event, sess) => handleAuthChange(sess));
+    }
+
+    async function handleAuthChange(session) {
+      currentUser = session?.user || null;
+      const authBox = document.getElementById("authBox");
+      const appBox = document.getElementById("appBox");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const userBadge = document.getElementById("userBadge");
+
+      if (!currentUser) {
+        authBox.style.display = "block";
+        appBox.classList.remove("active");
+        logoutBtn.style.display = "none";
+        userBadge.textContent = "غير مسجل";
+        return;
+      }
+
+      authBox.style.display = "none";
+      appBox.classList.add("active");
+      logoutBtn.style.display = "inline-block";
+
+      const { data: profile } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
+      currentProfile = profile;
+      userBadge.textContent = profile?.display_name || currentUser.email;
+      document.getElementById("walletInfo").textContent = `الرصيد: ${profile?.wallet_balance ?? 0}`;
+
+      await loadConversations();
+    }
+
+    async function loadConversations() {
+      const { data: memberships, error } = await sb
+        .from("conversation_members")
+        .select("conversation_id")
+        .eq("user_id", currentUser.id);
+
+      if (error || !memberships?.length) {
+        conversations = [];
+        renderConversations();
+        return;
+      }
+
+      const ids = memberships.map(m => m.conversation_id);
+      const { data: convs } = await sb
+        .from("conversations")
+        .select("*")
+        .in("id", ids)
+        .order("created_at", { ascending: false });
+
+      conversations = convs || [];
+      renderConversations();
+    }
+
+    function renderConversations() {
+      const q = (document.getElementById("searchChats").value || "").trim().toLowerCase();
+      const list = document.getElementById("chatList");
+      const filtered = conversations.filter(c => (c.title || "محادثة خاصة").toLowerCase().includes(q));
+
+      if (!filtered.length) {
+        list.innerHTML = `<div style="padding:16px;color:var(--muted);font-size:13px;">لا توجد محادثات بعد. ابدأ محادثة أو جروب.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(c => `
+        <div class="chat-item ${c.id === activeConversationId ? "active" : ""}" onclick="selectConversation('${c.id}')">
+          <div class="title">${escapeHtml(c.title || (c.type === "group" ? "جروب" : "محادثة خاصة"))}</div>
+          <div class="meta">${c.type === "group" ? "مجموعة" : "خاص"}</div>
+        </div>
+      `).join("");
+    }
+
+    async function selectConversation(id) {
+      activeConversationId = id;
+      renderConversations();
+      const conv = conversations.find(c => c.id === id);
+      document.getElementById("activeChatTitle").textContent = conv?.title || "محادثة خاصة";
+      document.getElementById("activeChatSub").textContent = conv?.type === "group" ? "مجموعة" : "محادثة مباشرة";
+
+      if (window.innerWidth <= 768) {
+        document.getElementById("sidebar").classList.add("hidden");
+        document.getElementById("mainChat").classList.remove("hidden");
+      } else {
+        document.getElementById("mainChat").classList.remove("hidden");
+      }
+
+      await loadMessages(id);
+      subscribeMessages(id);
+    }
+
+    function backToList() {
+      document.getElementById("sidebar").classList.remove("hidden");
+      document.getElementById("mainChat").classList.add("hidden");
+    }
+
+    async function loadMessages(convId) {
+      const { data, error } = await sb
+        .from("messages")
+        .select("*")
+        .eq("conversation_id", convId)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: true });
+
+      if (error) return;
+      const box = document.getElementById("messagesList");
+      box.innerHTML = (data || []).map(renderMessageHtml).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderMessageHtml(m) {
+      const isOut = m.sender_id === currentUser.id;
+      const time = new Date(m.created_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      return `
+        <div class="msg ${isOut ? "out" : "in"}">
+          ${!isOut ? `<div class="sender">${m.sender_id.slice(0, 8)}</div>` : ""}
+          <div>${escapeHtml(m.body || "")}</div>
+          <div class="time">${time}</div>
+        </div>
+      `;
+    }
+
+    function subscribeMessages(convId) {
+      if (msgChannel) sb.removeChannel(msgChannel);
+      msgChannel = sb
+        .channel(`room-${convId}`)
+        .on("postgres_changes", {
+          event: "INSERT",
+          schema: "public",
+          table: "messages",
+          filter: `conversation_id=eq.${convId}`
+        }, payload => {
+          const box = document.getElementById("messagesList");
+          box.insertAdjacentHTML("beforeend", renderMessageHtml(payload.new));
+          box.scrollTop = box.scrollHeight;
+        })
+        .subscribe();
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      if (!activeConversationId) return;
+      const input = document.getElementById("messageInput");
+      const body = input.value.trim();
+      if (!body) return;
+      input.value = "";
+
+      const { error } = await sb.from("messages").insert({
+        conversation_id: activeConversationId,
+        sender_id: currentUser.id,
+        body
+      });
+      if (error) alert(error.message);
+    }
+
+    function openNewChatModal(type) {
+      modalType = type;
+      document.getElementById("modalTitle").textContent = type === "group" ? "إنشاء جروب جديد" : "محادثة خاصة";
+      document.getElementById("groupTitleField").style.display = type === "group" ? "block" : "none";
+      document.getElementById("modalStatus").textContent = "";
+      document.getElementById("modalBackdrop").classList.add("active");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("active");
+    }
+
+    async function createConversation() {
+      const status = document.getElementById("modalStatus");
+      status.textContent = "";
+      const targetRaw = document.getElementById("targetUserInput").value.trim();
+      const groupTitle = document.getElementById("groupTitleInput").value.trim();
+
+      let targetProfile = null;
+      if (targetRaw) {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetRaw);
+        const query = sb.from("profiles").select("id, display_name, username");
+        const { data } = isUuid
+          ? await query.eq("id", targetRaw).maybeSingle()
+          : await query.eq("username", targetRaw).maybeSingle();
+        targetProfile = data;
+      }
+
+      const title = modalType === "group"
+        ? (groupTitle || "جروب جديد")
+        : (targetProfile?.display_name || "محادثة خاصة");
+
+      const { data: conv, error } = await sb
+        .from("conversations")
+        .insert({ type: modalType, title, created_by: currentUser.id })
+        .select()
+        .single();
+
+      if (error) { status.textContent = error.message; return; }
+
+      await sb.from("conversation_members").insert({
+        conversation_id: conv.id,
+        user_id: currentUser.id,
+        member_role: "owner"
+      });
+
+      if (targetProfile && targetProfile.id !== currentUser.id) {
+        await sb.from("conversation_members").insert({
+          conversation_id: conv.id,
+          user_id: targetProfile.id,
+          member_role: "member"
+        }).catch(() => {});
+      }
+
+      closeModal();
+      await loadConversations();
+      await selectConversation(conv.id);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    loadSession();
   </script>
 </body>
 </html>
