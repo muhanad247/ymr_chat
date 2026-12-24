@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#075e54" />
+  <title>YMR Chat</title>
+  <style>
+    :root { --bg: #efeae2; --panel: #ffffff; --primary: #075e54; --accent: #25d366; --text: #111b21; --muted: #667781; --mine: #d9fdd3; }
+    body.dark { --bg: #0b141a; --panel: #111b21; --primary: #1f2c34; --accent: #00a884; --text: #e9edef; --muted: #8696a0; --mine: #005c4b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header { background: var(--primary); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    .badge { background: #1da1f2; color: #fff; border-radius: 999px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
+    .card { background: var(--panel); margin: 12px; padding: 14px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    input, select, button { width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
+    button { background: var(--primary); color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #334155; }
+    button.green { background: var(--accent); color: #052e16; }
+    .tabs { display: flex; gap: 6px; padding: 8px 12px; background: var(--panel); overflow-x: auto; border-bottom: 1px solid rgba(0,0,0,.08); }
+    .tabs button { width: auto; white-space: nowrap; padding: 8px 12px; font-size: 13px; background: transparent; color: var(--muted); }
+    .tabs button.active { background: var(--primary); color: #fff; }
+    .chat-list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid rgba(0,0,0,.06); cursor: pointer; }
+    .msgs { height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+    .msg { max-width: 80%; padding: 8px 12px; border-radius: 10px; background: var(--panel); align-self: flex-start; }
+    .msg.mine { background: var(--mine); align-self: flex-end; }
+    .meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; gap: 8px; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .hidden { display: none !important; }
+    .small { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>YMR Chat</strong>
+      <span id="hdrUser" class="small" style="color:#dcfce7; display:block;">غير مسجل</span>
+    </div>
+    <div class="row" style="flex:0; gap:6px;">
+      <button id="themeBtn" style="width:auto; padding:6px 10px;" onclick="toggleTheme()">ليلي</button>
+      <button id="logoutBtn" class="hidden" style="width:auto; padding:6px 10px; background:#991b1b;" onclick="logout()">خروج</button>
+    </div>
+  </header>
+
+  <section id="authScreen" class="card">
+    <h3>تسجيل الدخول برقم الفون</h3>
+    <p class="small">ملاحظة: هذه نسخة تجريبية محلية على جهازك (بدون سيرفر حقيقي بعد). لربط الأدمن تلقائيًا على السيرفر لاحقًا استخدم <code>ADMIN_PHONE</code>.</p>
+    <input id="phoneInput" type="tel" placeholder="+201xxxxxxxxx" />
+    <input id="nameInput" type="text" placeholder="الاسم الظاهر" />
+    <input id="adminKeyInput" type="password" placeholder="رمز Super Admin التجريبي (اختياري: YMR-SUPER-2026)" />
+    <button onclick="login()">دخول</button>
+  </section>
+
+  <section id="appScreen" class="hidden">
+    <div class="tabs">
+      <button class="active" data-tab="chatsTab" onclick="switchTab('chatsTab', this)">المحادثات</button>
+      <button data-tab="walletTab" onclick="switchTab('walletTab', this)">محفظة YMR</button>
+      <button data-tab="verifyTab" onclick="switchTab('verifyTab', this)">التوثيق</button>
+      <button id="adminTabBtn" class="hidden" data-tab="adminTab" onclick="switchTab('adminTab', this)">Super Admin</button>
+    </div>
+
+    <div id="chatsTab" class="card">
+      <div class="row">
+        <input id="newChatName" placeholder="اسم شات أو جروب جديد" />
+        <button style="max-width:110px;" onclick="createChat()">إنشاء</button>
+      </div>
+      <div id="chatList"></div>
+      <hr />
+      <h4 id="activeChatTitle">اختر محادثة</h4>
+      <div id="messagesBox" class="msgs"></div>
+      <div class="row">
+        <input id="msgInput" placeholder="اكتب رسالة..." />
+        <button class="green" style="max-width:95px;" onclick="sendMsg()">إرسال</button>
+      </div>
+    </div>
+
+    <div id="walletTab" class="card hidden">
+      <h3>رصيدك: <span id="balanceVal">0</span> YMR</h3>
+      <input id="couponInput" placeholder="أدخل كود هدية أو كوبون (مثلاً: YMR50)" />
+      <button onclick="redeemCoupon()">استرداد الكود</button>
+      <h4>سجل المعاملات</h4>
+      <div id="txList" class="small"></div>
+    </div>
+
+    <div id="verifyTab" class="card hidden">
+      <h3>حالة التوثيق</h3>
+      <p id="verifyStatus"></p>
+      <button class="green" onclick="buyVerifyWithWallet()">توثيق الحساب من محفظة YMR (<span id="verifyPriceLbl">100</span> YMR)</button>
+      <hr />
+      <h4>طلب توثيق يدوي (إيصال / مرجع)</h4>
+      <input id="receiptRef" placeholder="رقم التحويل أو ملاحظة الإيصال" />
+      <button class="secondary" onclick="requestManualVerify()">إرسال طلب توثيق</button>
+    </div>
+
+    <div id="adminTab" class="card hidden">
+      <h3>لوحة Super Admin</h3>
+      <label class="small">سعر التوثيق (YMR)</label>
+      <input id="adminPriceInput" type="number" />
+      <button onclick="saveSettings()">حفظ السعر</button>
+      <hr />
+      <h4>إنشاء كوبون / كود هدية</h4>
+      <input id="promoCodeInput" placeholder="الكود (مثلاً: GIFT25)" />
+      <select id="promoTypeInput">
+        <option value="wallet">إضافة رصيد YMR</option>
+        <option value="verify">توثيق مجاني</option>
+      </select>
+      <input id="promoValueInput" type="number" placeholder="قيمة YMR (لو رصيد)" />
+      <button onclick="createPromo()">إنشاء الكود</button>
+      <hr />
+      <h4>إدارة المستخدمين وطلبات التوثيق</h4>
+      <div id="adminUsersBox"></div>
+      <div id="adminReqBox"></div>
+    </div>
+  </section>
+
+  <script>
+    const DB_KEY = 'ymr_chat_db_v1';
+    const SUPER_CODE = 'YMR-SUPER-2026';
+    let db = JSON.parse(localStorage.getItem(DB_KEY) || 'null') || {
+      settings: { verifyPrice: 100 },
+      users: {},
+      chats: [{ id: 'general', title: 'جروب العيلة العام', messages: [] }],
+      promos: { 'YMR50': { type: 'wallet', value: 50, usedBy: [] } },
+      requests: [],
+      sessionPhone: null
+    };
+    let activeChatId = 'general';
+
+    const save = () => { localStorage.setItem(DB_KEY, JSON.stringify(db)); render(); };
+    const normPhone = p => (p || '').replace(/\s+/g, '');
+    const currentUser = () => db.users[db.sessionPhone] || null;
+
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+      document.getElementById('themeBtn').textContent = document.body.classList.contains('dark') ? 'فاتح' : 'ليلي';
+    }
+
+    function login() {
+      const phone = normPhone(document.getElementById('phoneInput').value);
+      const name = document.getElementById('nameInput').value.trim() || phone;
+      const key = document.getElementById('adminKeyInput').value.trim();
+      if (!phone) return alert('اكتب رقم الفون');
+      if (!db.users[phone]) {
+        db.users[phone] = { phone, name, balance: 0, verified: false, banned: false, isSuperAdmin: false, tx: [] };
+      }
+      if (key === SUPER_CODE) db.users[phone].isSuperAdmin = true;
+      db.users[phone].name = name;
+      if (db.users[phone].banned) return alert('هذا الحساب محظور');
+      db.sessionPhone = phone;
+      save();
+    }
+
+    function logout() { db.sessionPhone = null; save(); }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('#appScreen > .card').forEach(c => c.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function createChat() {
+      const title = document.getElementById('newChatName').value.trim();
+      if (!title) return;
+      const id = 'c_' + Date.now();
+      db.chats.push({ id, title, messages: [] });
+      activeChatId = id;
+      document.getElementById('newChatName').value = '';
+      save();
+    }
+
+    function sendMsg() {
+      const u = currentUser();
+      const text = document.getElementById('msgInput').value.trim();
+      const chat = db.chats.find(c => c.id === activeChatId);
+      if (!u || !text || !chat) return;
+      chat.messages.push({ sender: u.phone, senderName: u.name, verified: u.verified, text, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
+      document.getElementById('msgInput').value = '';
+      save();
+    }
+
+    function redeemCoupon() {
+      const u = currentUser();
+      const code = document.getElementById('couponInput').value.trim().toUpperCase();
+      const promo = db.promos[code];
+      if (!promo) return alert('الكود غير صحيح');
+      if (promo.usedBy.includes(u.phone)) return alert('استخدمت هذا الكود من قبل');
+      promo.usedBy.push(u.phone);
+      if (promo.type === 'wallet') {
+        u.balance += Number(promo.value || 0);
+        u.tx.unshift(`+${promo.value} YMR (كود ${code})`);
+      } else if (promo.type === 'verify') {
+        u.verified = true;
+        u.tx.unshift(`توثيق مجاني (كود ${code})`);
+      }
+      document.getElementById('couponInput').value = '';
+      save();
+    }
+
+    function buyVerifyWithWallet() {
+      const u = currentUser();
+      const price = Number(db.settings.verifyPrice || 100);
+      if (u.verified) return alert('حسابك موثق بالفعل');
+      if (u.balance < price) return alert('رصيدك غير كافٍ');
+      u.balance -= price;
+      u.verified = true;
+      u.tx.unshift(`-${price} YMR (شراء توثيق)`);
+      save();
+    }
+
+    function requestManualVerify() {
+      const u = currentUser();
+      const ref = document.getElementById('receiptRef').value.trim();
+      if (!ref) return alert('اكتب رقم التحويل أو الملاحظة');
+      db.requests.push({ id: Date.now(), phone: u.phone, ref, status: 'pending' });
+      document.getElementById('receiptRef').value = '';
+      alert('تم إرسال الطلب للمراجعة');
+      save();
+    }
+
+    function saveSettings() {
+      db.settings.verifyPrice = Math.max(0, Number(document.getElementById('adminPriceInput').value || 100));
+      save();
+    }
+
+    function createPromo() {
+      const code = document.getElementById('promoCodeInput').value.trim().toUpperCase();
+      const type = document.getElementById('promoTypeInput').value;
+      const value = Number(document.getElementById('promoValueInput').value || 0);
+      if (!code) return;
+      db.promos[code] = { type, value, usedBy: [] };
+      alert('تم إنشاء الكود: ' + code);
+      save();
+    }
+
+    function adminToggleVerify(phone) { db.users[phone].verified = !db.users[phone].verified; save(); }
+    function adminToggleBan(phone) { db.users[phone].banned = !db.users[phone].banned; save(); }
+    function adminAddBalance(phone) {
+      const amt = Number(prompt('أدخل مبلغ YMR (ممكن سالب للخصم):', '50'));
+      if (Number.isNaN(amt)) return;
+      db.users[phone].balance += amt;
+      db.users[phone].tx.unshift(`${amt >= 0 ? '+' : ''}${amt} YMR (تعديل الإدارة)`);
+      save();
+    }
+    function approveReq(id, ok) {
+      const req = db.requests.find(r => r.id === id);
+      if (!req) return;
+      req.status = ok ? 'approved' : 'rejected';
+      if (ok && db.users[req.phone]) db.users[req.phone].verified = true;
+      save();
+    }
+
+    function render() {
+      const u = currentUser();
+      document.getElementById('authScreen').classList.toggle('hidden', !!u);
+      document.getElementById('appScreen').classList.toggle('hidden', !u);
+      document.getElementById('logoutBtn').classList.toggle('hidden', !u);
+      if (!u) { document.getElementById('hdrUser').textContent = 'غير مسجل'; return; }
+
+      document.getElementById('hdrUser').innerHTML = `${u.name} ${u.verified ? '<span class="badge">✓</span>' : ''} ${u.isSuperAdmin ? '(Super Admin)' : ''}`;
+      document.getElementById('adminTabBtn').classList.toggle('hidden', !u.isSuperAdmin);
+      document.getElementById('balanceVal').textContent = u.balance;
+      document.getElementById('verifyPriceLbl').textContent = db.settings.verifyPrice;
+      document.getElementById('verifyStatus').textContent = u.verified ? 'حسابك موثق ✓' : 'حسابك غير موثق';
+      document.getElementById('txList').innerHTML = u.tx.length ? u.tx.map(t => `<div>• ${t}</div>`).join('') : 'لا توجد معاملات بعد';
+
+      document.getElementById('chatList').innerHTML = db.chats.map(c =>
+        `<div class="chat-list-item" onclick="activeChatId='${c.id}';render();"><strong>${c.title}</strong><span class="small">${c.messages.length} رسالة</span></div>`
+      ).join('');
+
+      const chat = db.chats.find(c => c.id === activeChatId) || db.chats[0];
+      document.getElementById('activeChatTitle').textContent = chat ? chat.title : '';
+      document.getElementById('messagesBox').innerHTML = (chat ? chat.messages : []).map(m =>
+        `<div class="msg ${m.sender === u.phone ? 'mine' : ''}"><div><strong>${m.senderName}</strong> ${m.verified ? '<span class="badge">✓</span>' : ''}</div><div>${m.text}</div><div class="meta"><span>${m.time}</span></div></div>`
+      ).join('');
+
+      if (u.isSuperAdmin) {
+        document.getElementById('adminPriceInput').value = db.settings.verifyPrice;
+        document.getElementById('adminUsersBox').innerHTML = Object.values(db.users).map(usr =>
+          `<div class="card" style="margin:6px 0;">
+            <div><strong>${usr.name}</strong> (${usr.phone}) — ${usr.balance} YMR — ${usr.verified ? 'موثق' : 'غير موثق'}</div>
+            <div class="row">
+              <button onclick="adminToggleVerify('${usr.phone}')">توثيق/إلغاء</button>
+              <button onclick="adminAddBalance('${usr.phone}')">رصيد YMR</button>
+              <button class="secondary" onclick="adminToggleBan('${usr.phone}')">${usr.banned ? 'فك الحظر' : 'حظر'}</button>
+            </div>
+          </div>`
+        ).join('');
+        document.getElementById('adminReqBox').innerHTML = db.requests.filter(r => r.status === 'pending').map(r =>
+          `<div class="card" style="margin:6px 0;">طلب من ${r.phone}: ${r.ref}
+            <div class="row"><button class="green" onclick="approveReq(${r.id},true)">قبول</button><button class="secondary" onclick="approveReq(${r.id},false)">رفض</button></div>
+          </div>`
+        ).join('');
+      }
+    }
+    render();
+  </script>
+</body>
+</html>
