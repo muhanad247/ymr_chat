@@ -1,396 +1,486 @@
-<!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YMR Chat — النهائي الكامل</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg: #060a13;
-      --panel: rgba(15, 23, 42, 0.9);
-      --panel-s: #0f172a;
-      --card: rgba(30, 41, 59, 0.72);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --p: #2563eb;
-      --p2: #06b6d4;
-      --soft: rgba(37, 99, 235, 0.16);
-      --border: rgba(148, 163, 184, 0.18);
-      --ok: #10b981;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-      --shadow: 0 18px 45px rgba(0, 0, 0, 0.42);
-    }
-    :root[data-theme="light"] {
-      --bg: #eef3f9;
-      --panel: rgba(255, 255, 255, 0.92);
-      --panel-s: #ffffff;
-      --card: rgba(241, 245, 249, 0.95);
-      --text: #0f172a;
-      --muted: #475569;
-      --border: rgba(15, 23, 42, 0.13);
-      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0; height: 100%; font-family: "Cairo", system-ui, sans-serif; color: var(--text);
-      background:
-        radial-gradient(850px 460px at 90% -10%, rgba(37, 99, 235, 0.2), transparent 60%),
-        radial-gradient(650px 420px at 10% 110%, rgba(6, 182, 212, 0.14), transparent 60%),
-        var(--bg);
-    }
-    .hidden { display: none !important; }
-    .muted { color: var(--muted); }
-    .xs { font-size: 12px; }
-    .row { display: flex; gap: 8px; align-items: center; }
-    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    /* Splash & Offline */
-    .splash {
-      position: fixed; inset: 0; z-index: 120; background: var(--bg);
-      display: grid; place-content: center; justify-items: center; gap: 10px;
-    }
-    .splash-badge {
-      width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center;
-      font-weight: 800; font-size: 20px; color: #fff;
-      background: linear-gradient(135deg, var(--p), var(--p2));
-      box-shadow: 0 14px 34px rgba(37, 99, 235, 0.35);
-      animation: pulse 1.3s infinite ease-in-out;
-    }
-    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-    .offline-bar {
-      position: fixed; top: 0; inset-inline: 0; z-index: 110;
-      background: #991b1b; color: #fff; padding: 7px 14px; font-size: 12px; text-align: center;
-    }
-
-    /* Auth */
-    .auth-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 18px; }
-    .auth-card {
-      width: 100%; max-width: 430px; background: var(--panel); backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 24px; padding: 26px; display: grid; gap: 14px;
-      box-shadow: var(--shadow);
-    }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); padding: 4px; border-radius: 12px; gap: 4px; }
-    .tab { border: 0; background: transparent; color: var(--muted); padding: 9px; border-radius: 9px; font-weight: 700; cursor: pointer; font-family: inherit; }
-    .tab.active { background: linear-gradient(135deg, var(--p), var(--p2)); color: #fff; }
-    label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
-    input, textarea, select {
-      width: 100%; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); padding: 10px 12px; font-family: inherit; font-size: 14px; outline: none;
-    }
-    input:focus, textarea:focus, select:focus { border-color: var(--p); box-shadow: 0 0 0 3px var(--soft); }
-    .btn {
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      padding: 9px 13px; border-radius: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
-      transition: 150ms ease;
-    }
-    .btn:hover { filter: brightness(1.08); }
-    .btn-p { border: 0; background: linear-gradient(135deg, var(--p), var(--p2)); color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
-    .btn-d { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.4); color: #fca5a5; }
-    .err { color: #fca5a5; background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.35); padding: 9px 12px; border-radius: 10px; font-size: 13px; }
-
-    /* Shell */
-    .app { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    .topbar {
-      height: 62px; padding: 0 14px; border-bottom: 1px solid var(--border);
-      background: var(--panel); backdrop-filter: blur(16px);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 30;
-    }
-    .hamburger {
-      width: 42px; height: 42px; border-radius: 13px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); font-size: 18px; cursor: pointer;
-    }
-    .verified { color: #38bdf8; font-weight: 800; font-size: 12px; }
-
-    /* Drawer (☰) */
-    .drawer-bg { position: fixed; inset: 0; background: rgba(2,6,23,.68); z-index: 60; display: flex; }
-    .drawer {
-      width: 310px; max-width: 88vw; height: 100%; background: var(--panel-s);
-      border-inline-end: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
-    }
-    .drawer-profile {
-      display: flex; gap: 12px; align-items: center; padding: 12px;
-      border-radius: 16px; background: var(--card); border: 1px solid var(--border);
-    }
-    .avatar {
-      width: 50px; height: 50px; border-radius: 50%; object-fit: cover;
-      background: linear-gradient(135deg, var(--p), var(--p2)); display: grid; place-items: center;
-      color: #fff; font-weight: 800; flex-shrink: 0;
-    }
-    .drawer-item {
-      width: 100%; border: 0; background: transparent; color: var(--text);
-      padding: 11px 13px; border-radius: 12px; text-align: start; font-family: inherit;
-      font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-    }
-    .drawer-item:hover, .drawer-item.active { background: var(--soft); color: #60a5fa; }
-    .wallet-pill { background: rgba(16, 185, 129, 0.16); color: var(--ok); padding: 2px 9px; border-radius: 999px; font-weight: 800; }
-
-    /* Body */
-    .body-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px 1fr; overflow: hidden; }
-    .side-col { border-inline-end: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
-    .side-head { padding: 12px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
-    .chat-list { flex: 1; overflow-y: auto; padding: 8px; display: grid; gap: 6px; align-content: start; }
-    .chat-row {
-      border: 1px solid transparent; background: transparent; color: var(--text);
-      padding: 11px 12px; border-radius: 14px; text-align: start; cursor: pointer;
-      font-family: inherit; display: flex; justify-content: space-between; gap: 8px;
-    }
-    .chat-row:hover { background: var(--card); }
-    .chat-row.active { background: var(--soft); border-color: rgba(37,99,235,.45); }
-
-    .main-col { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-    .view { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; display: grid; gap: 14px; align-content: start; }
-    .chat-view { padding: 0; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-    .chat-top { padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--panel); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .msg {
-      max-width: min(74%, 540px); padding: 10px 13px; border-radius: 16px;
-      background: var(--panel-s); border: 1px solid var(--border); display: grid; gap: 4px;
-      animation: pop 150ms ease;
-    }
-    @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-    .msg.mine { align-self: flex-start; background: linear-gradient(135deg, var(--p), var(--p2)); color: #fff; border: 0; }
-    .msg-meta { font-size: 11px; opacity: 0.78; display: flex; justify-content: space-between; gap: 10px; }
-    .composer { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--panel); display: flex; gap: 8px; align-items: flex-end; }
-    .composer textarea { resize: none; max-height: 120px; }
-
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: grid; gap: 10px; box-shadow: var(--shadow); }
-    .wallet-balance { font-size: 32px; font-weight: 800; color: var(--ok); }
-    .tx-list { display: grid; gap: 8px; }
-    .tx-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); font-size: 13px;
-    }
-    .tx-plus { color: var(--ok); font-weight: 800; }
-    .tx-minus { color: var(--danger); font-weight: 800; }
-    .modal-bg { position: fixed; inset: 0; background: rgba(2,6,23,.72); z-index: 80; display: grid; place-items: center; padding: 16px; }
-    .modal { width: 100%; max-width: 460px; }
-    .toast-wrap { position: fixed; bottom: 16px; inset-inline-start: 16px; z-index: 95; display: grid; gap: 8px; }
-    .toast { background: var(--panel-s); border: 1px solid var(--border); padding: 10px 14px; border-radius: 12px; font-size: 13px; box-shadow: var(--shadow); }
-
-    @media (max-width: 840px) {
-      .body-grid { grid-template-columns: 1fr; }
-      .side-col.hide-m { display: none; }
-      .main-col.hide-m { display: none; }
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6759e8">
+  <meta name="description" content="YMR Chat - Connect, chat and share.">
+  <title>YMR Chat</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
+
 <body>
-  <div id="splash" class="splash">
-    <div class="splash-badge">YMR</div>
-    <div class="xs muted">جاري تجهيز YMR Chat...</div>
-  </div>
-  <div id="offlineBar" class="offline-bar hidden">لا يوجد اتصال بالإنترنت</div>
+<div class="app" id="app">
 
-  <!-- Auth by Phone -->
-  <section id="authView" class="auth-wrap hidden">
-    <form id="authForm" class="auth-card">
-      <div class="between">
-        <div>
-          <h2 style="margin:0">YMR Chat</h2>
-          <div class="xs muted">دردشة فردية برقم الهاتف + جروبات + محفظة YMR</div>
-        </div>
-        <span class="verified">1:1 & Groups</span>
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="brand">
+      <div class="brand-logo">Y</div>
+      <div>
+        <h1>YMR <span>Chat</span></h1>
+        <small>Connect everywhere</small>
       </div>
+      <button class="icon-btn mobile-close" id="closeSidebar" aria-label="Close menu">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
 
-      <div class="tabs">
-        <button type="button" class="tab active" data-mode="login">دخول بالرقم</button>
-        <button type="button" class="tab" data-mode="signup">حساب جديد</button>
+    <!-- PROFILE -->
+    <div class="my-profile">
+      <div class="avatar avatar-purple">
+        <span>Y</span>
+        <i class="online-dot"></i>
       </div>
+      <div class="profile-info">
+        <strong id="myName">Your Account</strong>
+        <small>Available</small>
+      </div>
+      <button class="icon-btn" title="Profile settings" id="profileSettings">
+        <i class="fa-solid fa-ellipsis-vertical"></i>
+      </button>
+    </div>
 
-      <label>رقم الهاتف <input id="authPhone" type="tel" required placeholder="+2010xxxxxxxx" /></label>
-      <label>كلمة المرور <input id="authPass" type="password" required placeholder="••••••••" /></label>
-      <label id="nameWrap" class="hidden">الاسم <input id="authName" placeholder="اسمك الظاهر" /></label>
-      <label id="bioWrap" class="hidden">السيرة الذاتية <textarea id="authBio" rows="2" placeholder="اكتب نبذة عنك..."></textarea></label>
-      <button class="btn btn-p" type="submit" id="authSubmit">دخول</button>
-      <div id="authErr" class="err hidden"></div>
-    </form>
-  </section>
+    <!-- SEARCH -->
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="search" id="searchInput" placeholder="Search conversations...">
+      <kbd>⌘ K</kbd>
+    </div>
 
-  <!-- App -->
-  <div id="appView" class="app hidden">
+    <!-- NAVIGATION -->
+    <nav class="main-nav">
+      <button class="nav-item active" data-page="chats">
+        <i class="fa-solid fa-comments"></i>
+        <span>All Chats</span>
+        <span class="nav-count" id="chatCount">0</span>
+      </button>
+
+      <button class="nav-item" data-page="groups">
+        <i class="fa-solid fa-users"></i>
+        <span>Groups</span>
+      </button>
+
+      <button class="nav-item" data-page="stories">
+        <i class="fa-solid fa-circle-play"></i>
+        <span>Stories</span>
+      </button>
+
+      <button class="nav-item" data-page="calls">
+        <i class="fa-solid fa-phone"></i>
+        <span>Calls</span>
+      </button>
+
+      <button class="nav-item" data-page="favorites">
+        <i class="fa-solid fa-star"></i>
+        <span>Favorites</span>
+      </button>
+
+      <button class="nav-item" data-page="archive">
+        <i class="fa-solid fa-box-archive"></i>
+        <span>Archived</span>
+      </button>
+    </nav>
+
+    <!-- CONVERSATIONS -->
+    <div class="section-heading">
+      <span>RECENT CHATS</span>
+      <button class="icon-btn" id="newChatBtn" title="New chat">
+        <i class="fa-solid fa-plus"></i>
+      </button>
+    </div>
+
+    <div class="chat-list" id="chatList">
+      <div class="empty-chats">
+        <i class="fa-regular fa-message"></i>
+        <p>No conversations yet</p>
+        <small>Start a new conversation</small>
+      </div>
+    </div>
+
+    <!-- SIDEBAR FOOTER -->
+    <div class="sidebar-footer">
+      <button class="nav-item" id="settingsBtn">
+        <i class="fa-solid fa-gear"></i>
+        <span>Settings</span>
+      </button>
+
+      <button class="nav-item admin-link" id="adminBtn" hidden>
+        <i class="fa-solid fa-crown"></i>
+        <span>Super Admin</span>
+        <span class="admin-badge">OWNER</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- TOP BAR -->
     <header class="topbar">
-      <div class="row">
-        <button type="button" class="hamburger" id="menuBtn" aria-label="القائمة">☰</button>
+      <div class="topbar-left">
+        <button class="icon-btn mobile-menu" id="openSidebar" aria-label="Open menu">
+          <i class="fa-solid fa-bars"></i>
+        </button>
         <div>
-          <strong id="topTitle">المحادثات</strong>
-          <div class="xs muted" id="topSub">بحث برقم الهاتف</div>
+          <h2 id="pageTitle">Messages</h2>
+          <small id="pageSubtitle">Stay connected with everyone</small>
         </div>
       </div>
-      <div class="row">
-        <button type="button" class="btn btn-sm btn-p" id="newDmBtn">+ شات برقم</button>
-        <button type="button" class="btn btn-sm" id="newGroupBtn">+ جروب</button>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggle" title="Toggle theme">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+        <button class="icon-btn notification-btn" id="notificationsBtn" title="Notifications">
+          <i class="fa-regular fa-bell"></i>
+          <span class="notification-dot"></span>
+        </button>
+        <button class="top-avatar" id="accountBtn">Y</button>
       </div>
     </header>
 
-    <!-- Drawer (☰) -->
-    <div id="drawerBg" class="drawer-bg hidden">
-      <aside class="drawer">
-        <div class="between">
-          <strong>حسابي والقائمة</strong>
-          <button type="button" class="btn btn-sm" id="closeDrawerBtn">✕</button>
-        </div>
+    <!-- CHAT WORKSPACE -->
+    <section class="workspace" id="workspace">
 
-        <div class="drawer-profile">
-          <img id="drawerAvatarImg" class="avatar hidden" alt="avatar" />
-          <div id="drawerAvatarFallback" class="avatar">Y</div>
-          <div style="min-width:0">
-            <div class="row">
-              <strong id="drawerName" class="truncate">مستخدم</strong>
-              <span id="drawerVerified" class="verified hidden">✔</span>
-            </div>
-            <div id="drawerPhone" class="xs muted truncate"></div>
-            <div id="drawerBio" class="xs muted truncate"></div>
+      <!-- WELCOME SCREEN -->
+      <section class="welcome-screen" id="welcomeScreen">
+        <div class="welcome-art">
+          <div class="art-circle circle-one"></div>
+          <div class="art-circle circle-two"></div>
+          <div class="art-icon">
+            <i class="fa-solid fa-comments"></i>
+          </div>
+          <div class="floating-icon floating-one">
+            <i class="fa-solid fa-heart"></i>
+          </div>
+          <div class="floating-icon floating-two">
+            <i class="fa-solid fa-paper-plane"></i>
           </div>
         </div>
 
-        <button type="button" class="drawer-item active" data-tab="chats"><span>المحادثات والجروبات</span></button>
-        <button type="button" class="drawer-item" data-tab="wallet"><span>المحفظة</span><span id="drawerBalance" class="xs wallet-pill">0 YMR</span></button>
-        <button type="button" class="drawer-item" data-tab="profile"><span>تعديل الحساب والصورة</span></button>
-        <button type="button" class="drawer-item" data-tab="chat-settings"><span>إعدادات الدردشة</span></button>
-        <button type="button" class="drawer-item" data-tab="super"><span>لوحة السوبر أدمن</span></button>
-        <button type="button" class="btn btn-d btn-sm" id="logoutBtn" style="margin-top:auto">تسجيل الخروج</button>
-      </aside>
+        <h2>Welcome to <span>YMR Chat</span></h2>
+        <p>Your conversations, your people, your world.</p>
+
+        <button class="primary-btn" id="startChatBtn">
+          <i class="fa-solid fa-plus"></i>
+          Start a conversation
+        </button>
+
+        <div class="welcome-features">
+          <div>
+            <i class="fa-solid fa-lock"></i>
+            <span>Private</span>
+          </div>
+          <div>
+            <i class="fa-solid fa-bolt"></i>
+            <span>Fast</span>
+          </div>
+          <div>
+            <i class="fa-solid fa-mobile-screen"></i>
+            <span>Everywhere</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHAT ROOM -->
+      <section class="chat-room" id="chatRoom" hidden>
+
+        <header class="room-header">
+          <button class="icon-btn back-btn" id="backToChats">
+            <i class="fa-solid fa-arrow-left"></i>
+          </button>
+
+          <div class="avatar avatar-blue" id="peerAvatar">U</div>
+
+          <div class="room-user-info">
+            <strong id="peerName">User Name</strong>
+            <small id="peerStatus">Offline</small>
+          </div>
+
+          <div class="room-actions">
+            <button class="icon-btn" id="audioCallBtn" title="Audio call">
+              <i class="fa-solid fa-phone"></i>
+            </button>
+            <button class="icon-btn" id="videoCallBtn" title="Video call">
+              <i class="fa-solid fa-video"></i>
+            </button>
+            <button class="icon-btn" id="roomSearchBtn" title="Search">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+            <button class="icon-btn" id="roomMenuBtn" title="More">
+              <i class="fa-solid fa-ellipsis-vertical"></i>
+            </button>
+          </div>
+        </header>
+
+        <div class="pinned-message" id="pinnedMessage" hidden>
+          <i class="fa-solid fa-thumbtack"></i>
+          <span>Pinned message</span>
+          <button class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="messages-area" id="messagesArea">
+          <div class="date-divider"><span>Today</span></div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator" hidden>
+          <span></span><span></span><span></span>
+          <small>Typing...</small>
+        </div>
+
+        <form class="message-composer" id="messageForm">
+
+          <button type="button" class="icon-btn" id="emojiBtn" title="Emoji">
+            <i class="fa-regular fa-face-smile"></i>
+          </button>
+
+          <button type="button" class="icon-btn" id="attachBtn" title="Attach file">
+            <i class="fa-solid fa-paperclip"></i>
+          </button>
+
+          <input type="file" id="fileInput" hidden multiple>
+
+          <input
+            type="text"
+            id="messageInput"
+            placeholder="Write a message..."
+            autocomplete="off"
+          >
+
+          <button type="button" class="icon-btn" id="voiceBtn" title="Voice message">
+            <i class="fa-solid fa-microphone"></i>
+          </button>
+
+          <button type="submit" class="send-btn" id="sendBtn" title="Send message">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+      </section>
+
+    </section>
+  </main>
+
+  <!-- RIGHT INFO PANEL -->
+  <aside class="info-panel" id="infoPanel">
+    <div class="info-header">
+      <h3>Contact Info</h3>
+      <button class="icon-btn" id="closeInfoPanel">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
     </div>
 
-    <div class="body-grid">
-      <aside class="side-col" id="sideCol">
-        <div class="side-head">
-          <input id="searchConv" type="search" placeholder="ابحث باسم أو رقم..." />
-          <div class="row">
-            <button type="button" class="btn btn-sm" id="filterAll" style="flex:1">الكل</button>
-            <button type="button" class="btn btn-sm" id="filterDm" style="flex:1">فردي</button>
-            <button type="button" class="btn btn-sm" id="filterGroup" style="flex:1">جروبات</button>
-          </div>
-        </div>
-        <div id="convList" class="chat-list"></div>
-      </aside>
+    <div class="contact-details">
+      <div class="avatar avatar-large">U</div>
+      <h3 id="infoName">Select a contact</h3>
+      <p id="infoUsername">@username</p>
+      <span class="status-pill">Offline</span>
+    </div>
 
-      <main class="main-col" id="mainCol">
-        <!-- Chats -->
-        <section id="tab-chats" class="chat-view">
-          <div class="chat-top">
-            <div class="row">
-              <button type="button" class="btn btn-sm" id="backListBtn">→</button>
-              <div>
-                <div id="activeChatTitle" style="font-weight:700">اختر محادثة فردية أو جروب</div>
-                <div id="activeChatMeta" class="xs muted"></div>
-              </div>
-            </div>
-            <button type="button" class="btn btn-sm hidden" id="addMemberBtn">+ إضافة عضو</button>
-          </div>
+    <div class="info-section">
+      <h4>About</h4>
+      <p id="infoAbout">No information available.</p>
+    </div>
 
-          <div id="msgs" class="msgs"></div>
+    <div class="info-section">
+      <h4>Shared Media</h4>
+      <div class="media-grid" id="sharedMedia">
+        <div class="media-placeholder"><i class="fa-regular fa-image"></i></div>
+        <div class="media-placeholder"><i class="fa-solid fa-file"></i></div>
+        <div class="media-placeholder"><i class="fa-solid fa-video"></i></div>
+      </div>
+    </div>
 
-          <form id="msgForm" class="composer">
-            <input type="file" id="chatImgInput" accept="image/*" class="hidden" />
-            <button type="button" class="btn btn-sm" id="chatImgBtn" title="صورة">🖼️</button>
-            <textarea id="msgInput" rows="1" placeholder="اكتب رسالتك..."></textarea>
-            <button type="submit" class="btn btn-p btn-sm">إرسال</button>
-          </form>
-        </section>
+    <div class="info-section danger-actions">
+      <button id="muteContact"><i class="fa-solid fa-bell-slash"></i> Mute notifications</button>
+      <button id="blockContact"><i class="fa-solid fa-ban"></i> Block contact</button>
+      <button id="reportContact"><i class="fa-solid fa-flag"></i> Report contact</button>
+    </div>
+  </aside>
 
-        <!-- Wallet -->
-        <section id="tab-wallet" class="view hidden">
-          <div class="card">
-            <div class="xs muted">رصيد محفظتك بعملة YMR</div>
-            <div id="walletBalance" class="wallet-balance">0 YMR</div>
-            <div class="row">
-              <input id="giftCodeInput" placeholder="أدخل كود هدية أو شحن YMR" />
-              <button type="button" class="btn btn-p" id="redeemCodeBtn">استبدال</button>
-            </div>
-          </div>
-          <div class="card">
-            <strong>تحويل YMR برقم الهاتف</strong>
-            <div class="row">
-              <input id="transferPhone" placeholder="رقم هاتف المستلم" />
-              <input id="transferAmount" type="number" min="1" placeholder="الكمية" style="max-width:120px" />
-              <button type="button" class="btn btn-p" id="transferBtn">تحويل</button>
-            </div>
-          </div>
-          <div class="card">
-            <strong>سجل معاملات المحفظة</strong>
-            <div id="walletTxList" class="tx-list">
-              <div class="xs muted">لا توجد معاملات بعد.</div>
-            </div>
-          </div>
-        </section>
+</div>
 
-        <!-- Profile -->
-        <section id="tab-profile" class="view hidden">
-          <div class="card" style="max-width:520px">
-            <strong>تعديل الملف الشخصي</strong>
-            <div class="row">
-              <input type="file" id="avatarFile" accept="image/*" class="hidden" />
-              <button type="button" class="btn btn-sm" id="pickAvatarBtn">اختيار صورة من المعرض</button>
-              <span id="avatarStatus" class="xs muted"></span>
-            </div>
-            <label>الاسم <input id="profName" /></label>
-            <label>السيرة الذاتية <textarea id="profBio" rows="3"></textarea></label>
-            <button type="button" class="btn btn-p" id="saveProfBtn">حفظ التعديلات</button>
-          </div>
-        </section>
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="authModal" hidden>
+  <div class="modal auth-modal">
+    <button class="modal-close" data-close="authModal">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
 
-        <!-- Chat Settings -->
-        <section id="tab-chat-settings" class="view hidden">
-          <div class="card" style="max-width:520px">
-            <strong>إعدادات الدردشة</strong>
-            <label class="row" style="justify-content:space-between">
-              <span>الوضع الليلي</span>
-              <input type="checkbox" id="darkToggle" checked style="width:auto" />
-            </label>
-            <label class="row" style="justify-content:space-between">
-              <span>إرسال بـ Enter</span>
-              <input type="checkbox" id="enterSendToggle" checked style="width:auto" />
-            </label>
-            <label class="row" style="justify-content:space-between">
-              <span>تنبيه صوتي عند وصول رسالة</span>
-              <input type="checkbox" id="soundToggle" checked style="width:auto" />
-            </label>
-          </div>
-        </section>
+    <div class="modal-logo">Y</div>
+    <h2 id="authTitle">Welcome back</h2>
+    <p id="authDescription">Sign in to continue to YMR Chat.</p>
 
-        <!-- Super Admin -->
-        <section id="tab-super" class="view hidden">
-          <div class="card" style="max-width:640px">
-            <strong>لوحة السوبر أدمن</strong>
-            <div class="xs muted">للتأكيد الفعلي في الإنتاج، اربط صلاحياتك بدالة RPC (<code>is_super_admin</code>) وسياسات RLS في Supabase.</div>
-            <div id="superGateBox" class="row">
-              <input id="superCodeInput" placeholder="أدخل كود السوبر أدمن" />
-              <button type="button" class="btn btn-p" id="unlockSuperBtn">دخول</button>
-            </div>
-            <div id="superTools" class="hidden" style="display:grid;gap:12px">
-              <div class="card" style="padding:12px">
-                <strong>توثيق / حظر حساب برقم الهاتف</strong>
-                <div class="row">
-                  <input id="targetPhone" placeholder="+2010xxxxxxxx" />
-                  <button type="button" class="btn btn-sm btn-p" id="verifyUserBtn">توثيق ✔</button>
-                  <button type="button" class="btn btn-sm btn-d" id="banUserBtn">حظر</button>
-                </div>
-              </div>
-              <div class="card" style="padding:12px">
-                <strong>إنشاء كود هدية YMR</strong>
-                <div class="row">
-                  <input id="giftCodeGen" placeholder="مثال: YMR-GIFT-50" />
-                  <input id="giftAmountGen" type="number" min="1" placeholder="قيمة YMR" style="max-width:120px" />
-                  <button type="button" class="btn btn-sm btn-p" id="createGiftBtn">إنشاء</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
+    <form id="authForm">
+      <label>Email address</label>
+      <input type="email" id="authEmail" placeholder="you@example.com" required>
+
+      <label>Password</label>
+      <input type="password" id="authPassword" placeholder="Your password" required minlength="8">
+
+      <div class="auth-extra">
+        <label class="remember-label">
+          <input type="checkbox" id="rememberMe"> Remember me
+        </label>
+        <button type="button" class="text-btn" id="forgotPassword">Forgot password?</button>
+      </div>
+
+      <button type="submit" class="primary-btn full-btn" id="authSubmit">Sign In</button>
+    </form>
+
+    <p class="switch-auth">
+      Don't have an account?
+      <button class="text-btn" id="switchAuth">Create account</button>
+    </p>
+  </div>
+</div>
+
+<!-- NEW CHAT MODAL -->
+<div class="modal-overlay" id="newChatModal" hidden>
+  <div class="modal">
+    <button class="modal-close" data-close="newChatModal">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h2>New conversation</h2>
+    <p>Find someone to start chatting with.</p>
+
+    <label>Email or username</label>
+    <input type="text" id="newChatTarget" placeholder="Enter email or username">
+
+    <button class="primary-btn full-btn" id="createChatBtn">Find user</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" hidden>
+  <div class="modal settings-modal">
+    <button class="modal-close" data-close="settingsModal">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h2>Settings</h2>
+
+    <div class="settings-row">
+      <div>
+        <strong>Appearance</strong>
+        <small>Light or dark theme</small>
+      </div>
+      <button class="secondary-btn" id="settingsTheme">Change theme</button>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <strong>Notifications</strong>
+        <small>Manage notification preferences</small>
+      </div>
+      <input type="checkbox" id="notificationSetting" checked>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <strong>Privacy</strong>
+        <small>Manage account privacy</small>
+      </div>
+      <button class="secondary-btn" id="privacySettings">Manage</button>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <strong>Account</strong>
+        <small>Manage your profile</small>
+      </div>
+      <button class="secondary-btn" id="editProfile">Edit</button>
     </div>
   </div>
+</div>
 
-  <!-- Modal -->
-  <div id="modalBg" class="modal-bg hidden">
-    <div class="card modal">
-      <div class="between">
-        <strong id="modalTitle">نافذة</
+<!-- ADMIN DASHBOARD -->
+<section class="admin-dashboard" id="adminDashboard" hidden>
+  <header class="admin-topbar">
+    <div class="brand">
+      <div class="brand-logo">Y</div>
+      <h1>YMR <span>Control Center</span></h1>
+    </div>
+    <button class="secondary-btn" id="closeAdmin">Back to Chat</button>
+  </header>
+
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <h3>OWNER PANEL</h3>
+      <button class="admin-nav active" data-admin-page="overview">
+        <i class="fa-solid fa-chart-line"></i> Overview
+      </button>
+      <button class="admin-nav" data-admin-page="users">
+        <i class="fa-solid fa-users"></i> Users
+      </button>
+      <button class="admin-nav" data-admin-page="reports">
+        <i class="fa-solid fa-flag"></i> Reports
+      </button>
+      <button class="admin-nav" data-admin-page="groups">
+        <i class="fa-solid fa-people-group"></i> Groups
+      </button>
+      <button class="admin-nav" data-admin-page="logs">
+        <i class="fa-solid fa-clock-rotate-left"></i> Activity Logs
+      </button>
+      <button class="admin-nav" data-admin-page="system">
+        <i class="fa-solid fa-sliders"></i> System Settings
+      </button>
+    </aside>
+
+    <main class="admin-content">
+      <h2>Dashboard Overview</h2>
+      <p>Manage your YMR Chat platform.</p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Total Users</span>
+          <strong id="totalUsers">0</strong>
+          <i class="fa-solid fa-users"></i>
+        </div>
+        <div class="stat-card">
+          <span>Total Messages</span>
+          <strong id="totalMessages">0</strong>
+          <i class="fa-solid fa-message"></i>
+        </div>
+        <div class="stat-card">
+          <span>Active Groups</span>
+          <strong id="totalGroups">0</strong>
+          <i class="fa-solid fa-people-group"></i>
+        </div>
+        <div class="stat-card">
+          <span>Pending Reports</span>
+          <strong id="totalReports">0</strong>
+          <i class="fa-solid fa-flag"></i>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h3>Recent Activity</h3>
+        <div id="adminActivity">
+          <p>No activity available yet.</p>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h3>System Status</h3>
+        <div class="system-status">
+          <span>Frontend</span><span class="status-pill">Interface loaded</span>
+        </div>
+        <div class="system-status">
+          <span>Database</span><span class="status-pill" id="databaseStatus">Not connected</span>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
