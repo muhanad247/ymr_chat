@@ -18,6 +18,7 @@
       --border: #e2e8f0;
       --msg-out: #d9fdd3;
       --msg-in: #ffffff;
+      --chip: #e7f3ef;
     }
     body.dark {
       --bg: #0b141a;
@@ -29,6 +30,7 @@
       --border: #222e35;
       --msg-out: #005c4b;
       --msg-in: #202c33;
+      --chip: #1d2b32;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
@@ -37,13 +39,26 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     header h1 { margin: 0; font-size: 18px; }
-    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .header-actions { display: flex; gap: 8px; align-items: center; position: relative; }
     button {
       border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer;
       background: var(--primary-dark); color: #fff; font-size: 13px;
     }
     button.secondary { background: rgba(255,255,255,0.16); }
     button.green { background: #128c7e; }
+    .menu-popover {
+      position: absolute; top: 42px; left: 0; min-width: 210px;
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      display: none; flex-direction: column; overflow: hidden; z-index: 60;
+    }
+    .menu-popover.active { display: flex; }
+    .menu-popover button {
+      background: transparent; color: var(--text); border-radius: 0;
+      text-align: right; padding: 12px 14px; border-bottom: 1px solid var(--border);
+    }
+    .menu-popover button:last-child { border-bottom: none; color: #dc2626; }
+    .menu-popover button:hover { background: var(--bg); }
     .auth-wrap {
       max-width: 420px; width: calc(100% - 24px); margin: 40px auto;
       background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
@@ -58,18 +73,49 @@
     .app-wrap { flex: 1; display: none; min-height: 0; }
     .app-wrap.active { display: flex; }
     .sidebar {
-      width: 320px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--border);
-      display: flex; flex-direction: column;
+      width: 340px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; position: relative;
     }
     .sidebar-top { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-    .chat-list { flex: 1; overflow-y: auto; }
+    .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      background: var(--chip); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 11px; font-size: 12px; white-space: nowrap;
+    }
+    .chip.active { background: #128c7e; color: #fff; border-color: #128c7e; }
+    .chat-list, .tab-panel { flex: 1; overflow-y: auto; display: none; }
+    .chat-list.active, .tab-panel.active { display: block; }
     .chat-item {
       padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
-      display: flex; flex-direction: column; gap: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .chat-item:hover, .chat-item.active { background: var(--bg); }
-    .chat-item .title { font-weight: 600; font-size: 15px; }
-    .chat-item .meta { font-size: 12px; color: var(--muted); }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%; background: #128c7e; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
+    }
+    .chat-meta-wrap { flex: 1; min-width: 0; }
+    .chat-item .title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-item .meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge-unread {
+      background: #25d366; color: #0b141a; font-weight: 700; font-size: 11px;
+      min-width: 20px; height: 20px; border-radius: 999px; padding: 0 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .bottom-nav {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--panel); border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      background: transparent; color: var(--muted); border-radius: 0; padding: 9px 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px;
+    }
+    .nav-btn.active { color: #128c7e; font-weight: 700; }
+    .fab {
+      position: absolute; bottom: 68px; left: 16px; width: 52px; height: 52px; border-radius: 16px;
+      background: #25d366; color: #0b141a; font-size: 24px; font-weight: 700;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25); z-index: 20;
+    }
     .main-chat { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .chat-header {
       background: var(--panel); border-bottom: 1px solid var(--border);
@@ -97,14 +143,18 @@
     .status { font-size: 12px; color: #b91c1c; margin-top: 8px; min-height: 18px; }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80;
     }
     .modal-backdrop.active { display: flex; }
     .modal {
-      background: var(--panel); border-radius: 12px; padding: 18px; width: 100%; max-width: 400px;
-      border: 1px solid var(--border);
+      background: var(--panel); border-radius: 12px; padding: 18px; width: 100%; max-width: 420px;
+      border: 1px solid var(--border); max-height: 90vh; overflow-y: auto;
     }
     .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    .info-card {
+      margin: 12px; padding: 14px; border-radius: 12px;
+      background: var(--bg); border: 1px solid var(--border); font-size: 13px;
+    }
     @media (max-width: 768px) {
       .sidebar { width: 100%; }
       .sidebar.hidden { display: none; }
@@ -120,7 +170,13 @@
     </div>
     <div class="header-actions">
       <button class="secondary" onclick="toggleDark()">ليلي</button>
-      <button id="logoutBtn" class="secondary" style="display:none;" onclick="logout()">خروج</button>
+      <button id="accountBtn" class="secondary" style="display:none;" onclick="openAccountModal()">حسابي</button>
+      <button id="menuBtn" class="secondary" style="display:none;" onclick="toggleMenu(event)">⋮</button>
+      <div id="menuPopover" class="menu-popover">
+        <button onclick="closeMenu(); openNewChatModal('group');">مجموعة جديدة</button>
+        <button onclick="closeMenu(); openAccountModal();">إعدادات الحساب</button>
+        <button onclick="closeMenu(); logout();">تسجيل الخروج</button>
+      </div>
     </div>
   </header>
 
@@ -153,14 +209,53 @@
 
   <div id="appBox" class="app-wrap">
     <aside id="sidebar" class="sidebar">
-      <div class="sidebar-top">
+      <div id="chatsTop" class="sidebar-top">
         <div style="display:flex;gap:6px;">
           <button class="green" style="flex:1;" onclick="openNewChatModal('direct')">محادثة خاصة</button>
           <button style="flex:1;" onclick="openNewChatModal('group')">جروب جديد</button>
         </div>
         <input id="searchChats" type="text" placeholder="ابحث في المحادثات..." oninput="renderConversations()" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
+        <div class="filters">
+          <button class="chip active" data-filter="all" onclick="setFilter('all', this)">الكل</button>
+          <button class="chip" data-filter="unread" onclick="setFilter('unread', this)">غير مقروءة <span id="totalUnreadChip">0</span></button>
+          <button class="chip" data-filter="groups" onclick="setFilter('groups', this)">المجموعات</button>
+        </div>
       </div>
-      <div id="chatList" class="chat-list"></div>
+
+      <div id="chatList" class="chat-list active"></div>
+
+      <div id="updatesTab" class="tab-panel">
+        <div class="info-card">
+          <strong>الحالات والقنوات</strong>
+          <p style="color:var(--muted);margin:6px 0 0;">هذه المرحلة تعرض الدردشات والملف الشخصي أولًا. نشر الحالات (24 ساعة) والقنوات سيُضاف في المرحلة التالية بربط Storage.</p>
+        </div>
+      </div>
+
+      <div id="communitiesTab" class="tab-panel">
+        <div class="info-card">
+          <strong>المجتمعات</strong>
+          <p style="color:var(--muted);margin:6px 0 0;">استخدم «جروب جديد» لإنشاء مجموعاتك الحالية، وسيتم دعم المجتمعات متعددة الجروبات لاحقًا.</p>
+        </div>
+      </div>
+
+      <div id="callsTab" class="tab-panel">
+        <div class="info-card">
+          <strong>المكالمات</strong>
+          <p style="color:var(--muted);margin:6px 0 0;">سجل المكالمات الصوتية والمرئية سيُفعّل بعد ربط WebRTC في المرحلة المخصصة له.</p>
+        </div>
+      </div>
+
+      <button class="fab" title="محادثة جديدة" onclick="openNewChatModal('direct')">+</button>
+
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-tab="chats" onclick="switchTab('chats', this)">
+          <span>الدردشات</span>
+          <span id="navUnreadBadge" class="badge-unread" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-tab="updates" onclick="switchTab('updates', this)"><span>التحديثات</span></button>
+        <button class="nav-btn" data-tab="communities" onclick="switchTab('communities', this)"><span>المجتمعات</span></button>
+        <button class="nav-btn" data-tab="calls" onclick="switchTab('calls', this)"><span>المكالمات</span></button>
+      </nav>
     </aside>
 
     <section id="mainChat" class="main-chat hidden">
@@ -185,18 +280,35 @@
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal">
       <h3 id="modalTitle" style="margin:0 0 10px;">محادثة جديدة</h3>
-      <div id="groupTitleField" class="field" style="display:none;">
-        <label>اسم الجروب</label>
-        <input id="groupTitleInput" type="text" placeholder="مثال: فريق YMR" />
+      <div id="newChatFields">
+        <div id="groupTitleField" class="field" style="display:none;">
+          <label>اسم الجروب</label>
+          <input id="groupTitleInput" type="text" placeholder="مثال: فريق YMR" />
+        </div>
+        <div class="field">
+          <label>اسم المستخدم أو المعرف (UUID) للعضو الآخر</label>
+          <input id="targetUserInput" type="text" placeholder="username أو uuid" />
+        </div>
       </div>
-      <div class="field">
-        <label>البريد أو اسم المستخدم أو المعرف (UUID) للعضو الآخر</label>
-        <input id="targetUserInput" type="text" placeholder="username أو uuid" />
+      <div id="accountFields" style="display:none;">
+        <div class="field">
+          <label>الاسم الظاهر</label>
+          <input id="profileDisplayName" type="text" />
+        </div>
+        <div class="field">
+          <label>اسم المستخدم</label>
+          <input id="profileUsername" type="text" />
+        </div>
+        <div class="info-card" style="margin:8px 0;">
+          <div><strong>البريد:</strong> <span id="profileEmail"></span></div>
+          <div><strong>المعرف:</strong> <span id="profileId" style="word-break:break-all;"></span></div>
+          <div><strong>الرصيد:</strong> <span id="profileWallet">0</span></div>
+        </div>
       </div>
       <div id="modalStatus" class="status"></div>
       <div class="row">
-        <button class="secondary" style="color:var(--text);border:1px solid var(--border);" onclick="closeModal()">إلغاء</button>
-        <button class="green" onclick="createConversation()">إنشاء</button>
+        <button class="secondary" style="color:var(--text);border:1px solid var(--border);" onclick="closeModal()">إغلاق</button>
+        <button id="modalConfirmBtn" class="green" onclick="handleModalConfirm()">إنشاء</button>
       </div>
     </div>
   </div>
@@ -210,13 +322,26 @@
     let currentUser = null;
     let currentProfile = null;
     let conversations = [];
+    let unreadCounts = {};
+    let activeFilter = "all";
     let activeConversationId = null;
     let msgChannel = null;
-    let modalType = "direct";
+    let modalMode = "direct";
 
     function toggleDark() {
       document.body.classList.toggle("dark");
+      localStorage.setItem("ymr_dark", document.body.classList.contains("dark") ? "1" : "0");
     }
+    if (localStorage.getItem("ymr_dark") === "1") document.body.classList.add("dark");
+
+    function toggleMenu(e) {
+      e.stopPropagation();
+      document.getElementById("menuPopover").classList.toggle("active");
+    }
+    function closeMenu() {
+      document.getElementById("menuPopover").classList.remove("active");
+    }
+    document.addEventListener("click", closeMenu);
 
     function switchAuthMode() {
       isSignup = !isSignup;
@@ -249,7 +374,7 @@
           });
         }
         status.style.color = "#15803d";
-        status.textContent = "تم إنشاء الحساب. إذا كان تأكيد البريد مفعلاً، فعّله من بريدك ثم سجل دخول.";
+        status.textContent = "تم إنشاء الحساب. فعّل البريد الإلكتروني ثم سجل دخول.";
       } else {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) {
@@ -274,20 +399,23 @@
       currentUser = session?.user || null;
       const authBox = document.getElementById("authBox");
       const appBox = document.getElementById("appBox");
-      const logoutBtn = document.getElementById("logoutBtn");
+      const accountBtn = document.getElementById("accountBtn");
+      const menuBtn = document.getElementById("menuBtn");
       const userBadge = document.getElementById("userBadge");
 
       if (!currentUser) {
         authBox.style.display = "block";
         appBox.classList.remove("active");
-        logoutBtn.style.display = "none";
+        accountBtn.style.display = "none";
+        menuBtn.style.display = "none";
         userBadge.textContent = "غير مسجل";
         return;
       }
 
       authBox.style.display = "none";
       appBox.classList.add("active");
-      logoutBtn.style.display = "inline-block";
+      accountBtn.style.display = "inline-block";
+      menuBtn.style.display = "inline-block";
 
       const { data: profile } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
       currentProfile = profile;
@@ -297,195 +425,24 @@
       await loadConversations();
     }
 
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const isChats = tab === "chats";
+      document.getElementById("chatsTop").style.display = isChats ? "flex" : "none";
+      document.getElementById("chatList").classList.toggle("active", isChats);
+      document.getElementById("updatesTab").classList.toggle("active", tab === "updates");
+      document.getElementById("communitiesTab").classList.toggle("active", tab === "communities");
+      document.getElementById("callsTab").classList.toggle("active", tab === "calls");
+    }
+
+    function setFilter(filter, btn) {
+      activeFilter = filter;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderConversations();
+    }
+
     async function loadConversations() {
       const { data: memberships, error } = await sb
-        .from("conversation_members")
-        .select("conversation_id")
-        .eq("user_id", currentUser.id);
-
-      if (error || !memberships?.length) {
-        conversations = [];
-        renderConversations();
-        return;
-      }
-
-      const ids = memberships.map(m => m.conversation_id);
-      const { data: convs } = await sb
-        .from("conversations")
-        .select("*")
-        .in("id", ids)
-        .order("created_at", { ascending: false });
-
-      conversations = convs || [];
-      renderConversations();
-    }
-
-    function renderConversations() {
-      const q = (document.getElementById("searchChats").value || "").trim().toLowerCase();
-      const list = document.getElementById("chatList");
-      const filtered = conversations.filter(c => (c.title || "محادثة خاصة").toLowerCase().includes(q));
-
-      if (!filtered.length) {
-        list.innerHTML = `<div style="padding:16px;color:var(--muted);font-size:13px;">لا توجد محادثات بعد. ابدأ محادثة أو جروب.</div>`;
-        return;
-      }
-
-      list.innerHTML = filtered.map(c => `
-        <div class="chat-item ${c.id === activeConversationId ? "active" : ""}" onclick="selectConversation('${c.id}')">
-          <div class="title">${escapeHtml(c.title || (c.type === "group" ? "جروب" : "محادثة خاصة"))}</div>
-          <div class="meta">${c.type === "group" ? "مجموعة" : "خاص"}</div>
-        </div>
-      `).join("");
-    }
-
-    async function selectConversation(id) {
-      activeConversationId = id;
-      renderConversations();
-      const conv = conversations.find(c => c.id === id);
-      document.getElementById("activeChatTitle").textContent = conv?.title || "محادثة خاصة";
-      document.getElementById("activeChatSub").textContent = conv?.type === "group" ? "مجموعة" : "محادثة مباشرة";
-
-      if (window.innerWidth <= 768) {
-        document.getElementById("sidebar").classList.add("hidden");
-        document.getElementById("mainChat").classList.remove("hidden");
-      } else {
-        document.getElementById("mainChat").classList.remove("hidden");
-      }
-
-      await loadMessages(id);
-      subscribeMessages(id);
-    }
-
-    function backToList() {
-      document.getElementById("sidebar").classList.remove("hidden");
-      document.getElementById("mainChat").classList.add("hidden");
-    }
-
-    async function loadMessages(convId) {
-      const { data, error } = await sb
-        .from("messages")
-        .select("*")
-        .eq("conversation_id", convId)
-        .is("deleted_at", null)
-        .order("created_at", { ascending: true });
-
-      if (error) return;
-      const box = document.getElementById("messagesList");
-      box.innerHTML = (data || []).map(renderMessageHtml).join("");
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function renderMessageHtml(m) {
-      const isOut = m.sender_id === currentUser.id;
-      const time = new Date(m.created_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
-      return `
-        <div class="msg ${isOut ? "out" : "in"}">
-          ${!isOut ? `<div class="sender">${m.sender_id.slice(0, 8)}</div>` : ""}
-          <div>${escapeHtml(m.body || "")}</div>
-          <div class="time">${time}</div>
-        </div>
-      `;
-    }
-
-    function subscribeMessages(convId) {
-      if (msgChannel) sb.removeChannel(msgChannel);
-      msgChannel = sb
-        .channel(`room-${convId}`)
-        .on("postgres_changes", {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${convId}`
-        }, payload => {
-          const box = document.getElementById("messagesList");
-          box.insertAdjacentHTML("beforeend", renderMessageHtml(payload.new));
-          box.scrollTop = box.scrollHeight;
-        })
-        .subscribe();
-    }
-
-    async function sendMessage(e) {
-      e.preventDefault();
-      if (!activeConversationId) return;
-      const input = document.getElementById("messageInput");
-      const body = input.value.trim();
-      if (!body) return;
-      input.value = "";
-
-      const { error } = await sb.from("messages").insert({
-        conversation_id: activeConversationId,
-        sender_id: currentUser.id,
-        body
-      });
-      if (error) alert(error.message);
-    }
-
-    function openNewChatModal(type) {
-      modalType = type;
-      document.getElementById("modalTitle").textContent = type === "group" ? "إنشاء جروب جديد" : "محادثة خاصة";
-      document.getElementById("groupTitleField").style.display = type === "group" ? "block" : "none";
-      document.getElementById("modalStatus").textContent = "";
-      document.getElementById("modalBackdrop").classList.add("active");
-    }
-
-    function closeModal() {
-      document.getElementById("modalBackdrop").classList.remove("active");
-    }
-
-    async function createConversation() {
-      const status = document.getElementById("modalStatus");
-      status.textContent = "";
-      const targetRaw = document.getElementById("targetUserInput").value.trim();
-      const groupTitle = document.getElementById("groupTitleInput").value.trim();
-
-      let targetProfile = null;
-      if (targetRaw) {
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetRaw);
-        const query = sb.from("profiles").select("id, display_name, username");
-        const { data } = isUuid
-          ? await query.eq("id", targetRaw).maybeSingle()
-          : await query.eq("username", targetRaw).maybeSingle();
-        targetProfile = data;
-      }
-
-      const title = modalType === "group"
-        ? (groupTitle || "جروب جديد")
-        : (targetProfile?.display_name || "محادثة خاصة");
-
-      const { data: conv, error } = await sb
-        .from("conversations")
-        .insert({ type: modalType, title, created_by: currentUser.id })
-        .select()
-        .single();
-
-      if (error) { status.textContent = error.message; return; }
-
-      await sb.from("conversation_members").insert({
-        conversation_id: conv.id,
-        user_id: currentUser.id,
-        member_role: "owner"
-      });
-
-      if (targetProfile && targetProfile.id !== currentUser.id) {
-        await sb.from("conversation_members").insert({
-          conversation_id: conv.id,
-          user_id: targetProfile.id,
-          member_role: "member"
-        }).catch(() => {});
-      }
-
-      closeModal();
-      await loadConversations();
-      await selectConversation(conv.id);
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[s]));
-    }
-
-    loadSession();
-  </script>
-</body>
-</html>
+        .from("conversation_memb
