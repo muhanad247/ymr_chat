@@ -49,17 +49,6 @@
     .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .splash {
-      position: fixed; inset: 0; z-index: 120; background: var(--bg);
-      display: grid; place-content: center; justify-items: center; gap: 10px;
-    }
-    .splash-badge {
-      width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center;
-      font-weight: 800; font-size: 20px; color: #fff;
-      background: linear-gradient(135deg, var(--p), var(--p2));
-      animation: pulse 1.2s infinite ease-in-out;
-    }
-    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     .offline-bar {
       position: fixed; top: 0; inset-inline: 0; z-index: 110;
       background: #991b1b; color: #fff; padding: 7px 14px; font-size: 12px; text-align: center;
@@ -142,14 +131,10 @@
   </style>
 </head>
 <body>
-  <div id="splash" class="splash">
-    <div class="splash-badge">YMR</div>
-    <div class="xs muted">جاري تجهيز YMR Chat...</div>
-  </div>
   <div id="offlineBar" class="offline-bar hidden">لا يوجد اتصال بالإنترنت</div>
 
-  <!-- Auth by Phone -->
-  <section id="authView" class="auth-wrap hidden">
+  <!-- Auth by Phone (ظاهرة افتراضيًا بدون تعليق) -->
+  <section id="authView" class="auth-wrap">
     <form id="authForm" class="auth-card">
       <div class="between">
         <div>
@@ -357,4 +342,18 @@
     const toast = (m) => { const d = document.createElement("div"); d.className = "toast"; d.textContent = m; toasts.appendChild(d); setTimeout(() => d.remove(), 3200); };
     const openModal = (t, html, fn) => { modalTitle.textContent = t; modalBody.innerHTML = html; modalBg.classList.remove("hidden"); fn?.(); };
     const closeModalFn = () => modalBg.classList.add("hidden");
-    closeModal.onclick = closeModa
+    closeModal.onclick = closeModalFn;
+    modalBg.onclick = (e) => { if (e.target === modalBg) closeModalFn(); };
+
+    function showAuth(msg) {
+      appView.classList.add("hidden");
+      authView.classList.remove("hidden");
+      if (msg) { authErr.textContent = msg; authErr.classList.remove("hidden"); }
+    }
+
+    const configOk = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_PROJECT_REF") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
+    let sb = null;
+    try { if (window.supabase && configOk) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch {}
+
+    function playPing() {
+      if (localStorage.getItem("ymr_sound") === 
