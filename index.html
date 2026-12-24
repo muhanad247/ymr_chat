@@ -248,6 +248,152 @@
         <button type="button" class="drawer-item" data-tab="profile"><span>تعديل الحساب والصورة</span></button>
         <button type="button" class="drawer-item" data-tab="chat-settings"><span>إعدادات الدردشة</span></button>
         <button type="button" class="drawer-item" data-tab="super"><span>لوحة السوبر أدمن</span></button>
-        <button type="button" class="btn btn-d btn-sm" id="logoutBtn" style="margin-top:auto">
+        <button type="button" class="btn btn-d btn-sm" id="logoutBtn" style="margin-top:auto">تسجيل الخروج</button>
+      </aside>
+    </div>
 
-    
+    <div class="body-grid">
+      <aside class="side-col" id="sideCol">
+        <div class="side-head">
+          <input id="searchConv" type="search" placeholder="ابحث باسم أو رقم..." />
+          <div class="row">
+            <button type="button" class="btn btn-sm" id="filterAll" style="flex:1">الكل</button>
+            <button type="button" class="btn btn-sm" id="filterDm" style="flex:1">فردي</button>
+            <button type="button" class="btn btn-sm" id="filterGroup" style="flex:1">جروبات</button>
+          </div>
+        </div>
+        <div id="convList" class="chat-list"></div>
+      </aside>
+
+      <main class="main-col" id="mainCol">
+        <!-- Chats -->
+        <section id="tab-chats" class="chat-view">
+          <div class="chat-top">
+            <div class="row">
+              <button type="button" class="btn btn-sm" id="backListBtn">→</button>
+              <div>
+                <div id="activeChatTitle" style="font-weight:700">اختر محادثة فردية أو جروب</div>
+                <div id="activeChatMeta" class="xs muted"></div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm hidden" id="addMemberBtn">+ إضافة عضو</button>
+          </div>
+
+          <div id="msgs" class="msgs"></div>
+
+          <form id="msgForm" class="composer">
+            <input type="file" id="chatImgInput" accept="image/*" class="hidden" />
+            <button type="button" class="btn btn-sm" id="chatImgBtn" title="صورة">🖼️</button>
+            <textarea id="msgInput" rows="1" placeholder="اكتب رسالتك..."></textarea>
+            <button type="submit" class="btn btn-p btn-sm">إرسال</button>
+          </form>
+        </section>
+
+        <!-- Wallet -->
+        <section id="tab-wallet" class="view hidden">
+          <div class="card">
+            <div class="xs muted">رصيد محفظتك بعملة YMR</div>
+            <div id="walletBalance" class="wallet-balance">0 YMR</div>
+            <div class="row">
+              <input id="giftCodeInput" placeholder="أدخل كود هدية أو شحن YMR" />
+              <button type="button" class="btn btn-p" id="redeemCodeBtn">استبدال</button>
+            </div>
+          </div>
+          <div class="card">
+            <strong>تحويل YMR برقم الهاتف</strong>
+            <div class="row">
+              <input id="transferPhone" placeholder="رقم هاتف المستلم" />
+              <input id="transferAmount" type="number" min="1" placeholder="الكمية" style="max-width:120px" />
+              <button type="button" class="btn btn-p" id="transferBtn">تحويل</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Profile -->
+        <section id="tab-profile" class="view hidden">
+          <div class="card" style="max-width:520px">
+            <strong>تعديل الملف الشخصي</strong>
+            <div class="row">
+              <input type="file" id="avatarFile" accept="image/*" class="hidden" />
+              <button type="button" class="btn btn-sm" id="pickAvatarBtn">اختيار صورة من المعرض</button>
+              <span id="avatarStatus" class="xs muted"></span>
+            </div>
+            <label>الاسم <input id="profName" /></label>
+            <label>السيرة الذاتية <textarea id="profBio" rows="3"></textarea></label>
+            <button type="button" class="btn btn-p" id="saveProfBtn">حفظ التعديلات</button>
+          </div>
+        </section>
+
+        <!-- Chat Settings -->
+        <section id="tab-chat-settings" class="view hidden">
+          <div class="card" style="max-width:520px">
+            <strong>إعدادات الدردشة</strong>
+            <label class="row" style="justify-content:space-between">
+              <span>الوضع الليلي</span>
+              <input type="checkbox" id="darkToggle" checked style="width:auto" />
+            </label>
+            <label class="row" style="justify-content:space-between">
+              <span>إرسال بـ Enter</span>
+              <input type="checkbox" id="enterSendToggle" checked style="width:auto" />
+            </label>
+            <label class="row" style="justify-content:space-between">
+              <span>تنبيه صوتي عند وصول رسالة</span>
+              <input type="checkbox" id="soundToggle" checked style="width:auto" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Super Admin -->
+        <section id="tab-super" class="view hidden">
+          <div class="card" style="max-width:640px">
+            <strong>لوحة السوبر أدمن</strong>
+            <div class="xs muted">للتأكيد الفعلي في الإنتاج، اربط صلاحياتك بدالة RPC (<code>is_super_admin</code>) وسياسات RLS في Supabase.</div>
+            <div id="superGateBox" class="row">
+              <input id="superCodeInput" placeholder="أدخل كود السوبر أدمن" />
+              <button type="button" class="btn btn-p" id="unlockSuperBtn">دخول</button>
+            </div>
+            <div id="superTools" class="hidden" style="display:grid;gap:12px">
+              <div class="card" style="padding:12px">
+                <strong>توثيق / حظر حساب برقم الهاتف</strong>
+                <div class="row">
+                  <input id="targetPhone" placeholder="+2010xxxxxxxx" />
+                  <button type="button" class="btn btn-sm btn-p" id="verifyUserBtn">توثيق ✔</button>
+                  <button type="button" class="btn btn-sm btn-d" id="banUserBtn">حظر</button>
+                </div>
+              </div>
+              <div class="card" style="padding:12px">
+                <strong>إنشاء كود هدية YMR</strong>
+                <div class="row">
+                  <input id="giftCodeGen" placeholder="مثال: YMR-GIFT-50" />
+                  <input id="giftAmountGen" type="number" min="1" placeholder="قيمة YMR" style="max-width:120px" />
+                  <button type="button" class="btn btn-sm btn-p" id="createGiftBtn">إنشاء</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBg" class="modal-bg hidden">
+    <div class="card modal">
+      <div class="between">
+        <strong id="modalTitle">نافذة</strong>
+        <button type="button" class="btn btn-sm" id="closeModal">✕</button>
+      </div>
+      <div id="modalBody" style="display:grid;gap:10px"></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toast-wrap"></div>
+
+  <script>
+    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const SUPER_ADMIN_CODE = "YMR-SUPER-2026";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let authMode = "login", me = null, profile = null, convs = [], activeConv = null, filterType = "all", sub = null;
+    const ph
